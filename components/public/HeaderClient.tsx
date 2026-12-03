@@ -77,7 +77,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
         isHome ? 'fixed inset-x-0 top-0' : 'sticky top-0',
         solid
           ? 'border-b border-white/10 bg-navy-950/95 shadow-[0_18px_50px_-30px_rgba(3,26,41,.8)] backdrop-blur-xl'
-          : 'border-b border-transparent bg-transparent'
+          : 'border-b border-white/5 bg-navy-950/35 backdrop-blur-md'
       )}
     >
       {announcement && (
@@ -173,13 +173,18 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
       </div>
 
       {searchOpen && (
-        <div className="absolute inset-x-0 top-full border-t border-white/10 bg-navy-950/98 p-4 shadow-2xl backdrop-blur-xl">
+        <div
+          className="absolute inset-x-0 top-full border-t border-white/10 bg-navy-950/98 p-4 shadow-2xl backdrop-blur-xl"
+          role="search"
+          aria-label="بحث الموقع"
+        >
           <form onSubmit={handleSearch} className="shell flex items-center gap-2">
             <input
               ref={searchRef}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث في الموقع..."
+              aria-label="ابحث في الموقع"
               className="field !border-white/10 !bg-white/10 !text-white placeholder:!text-white/40"
             />
             <button type="submit" className="btn btn-primary !min-h-11 !px-5">

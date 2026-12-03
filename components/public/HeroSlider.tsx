@@ -56,8 +56,8 @@ export default function HeroSlider({ slider, items, fallbackTitle }: { slider: S
                 alt={item.title ?? ''}
                 fill
                 priority={i === 0}
+                sizes="100vw"
                 className={`object-cover ${i === index ? 'bg-animate-zoom' : ''}`}
-                unoptimized
               />
             )
           ) : (
