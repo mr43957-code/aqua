@@ -1,76 +1,225 @@
+// components/public/QuoteCalculator.tsx
+// حاسبة مقاسات وعرض سعر لحظي — تعرض الكميات دائماً، والأرقام فقط عند اعتماد الأسعار من لوحة التحكم.
 'use client';
 
-import { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Ruler, UserRound, Waves } from 'lucide-react';
+import { useMemo, useState, type MouseEvent } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ClipboardCheck,
+  Gauge,
+  Info,
+  Layers,
+  Printer,
+  Ruler,
+  ShieldCheck,
+  Sparkles,
+  Waves,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import SectionEyebrow from './SectionEyebrow';
 import { WhatsAppIcon } from './icons';
 import { whatsappLink } from '@/lib/site-config';
+import {
+  CONSTRUCTION_LABELS,
+  EQUIPMENT_LABELS,
+  FINISH_LABELS,
+  SERVICE_LABELS,
+  USAGE_LABELS,
+  calculateQuote,
+  formatEGP,
+  formatQty,
+} from '@/lib/quote/pricing';
+import type {
+  QuoteAddons,
+  QuoteInput,
+  QuoteLineCategory,
+  QuotePricing,
+  QuoteServiceType,
+} from '@/lib/quote/types';
 
-type FormState = {
-  poolType: string;
-  length: string;
-  width: string;
-  depth: string;
-  name: string;
-  phone: string;
-  notes: string;
+const steps: { title: string; icon: LucideIcon }[] = [
+  { title: 'نوع الخدمة', icon: Waves },
+  { title: 'تفاصيل المشروع', icon: Sparkles },
+  { title: 'المقاسات', icon: Ruler },
+  { title: 'الإضافات', icon: Layers },
+  { title: 'عرض السعر', icon: ClipboardCheck },
+];
+
+const SERVICE_HINTS: Record<QuoteServiceType, string> = {
+  new_pool: 'تصميم وتنفيذ مسبح جديد من الحفر حتى التشغيل.',
+  renovation: 'تجديد مسبح قائم: عزل، محارة، تشطيب، ومعدات.',
+  maintenance: 'عقد صيانة دورية شهري يشمل الكيماويات والتنظيف والفحص.',
+  equipment: 'توريد وتركيب معدات الفلترة والتشغيل.',
 };
 
-const initialForm: FormState = {
-  poolType: '',
-  length: '',
-  width: '',
-  depth: '',
+const ALL_ADDONS: { key: keyof QuoteAddons; label: string; hint: string }[] = [
+  { key: 'saltSystem', label: 'نظام كلور بالملح', hint: 'تشغيل أوتوماتيكي وأقل تهيجاً للعين.' },
+  { key: 'heater', label: 'سخان مياه', hint: 'استخدام المسبح في الشتاء.' },
+  { key: 'heatPump', label: 'هيت بامب', hint: 'تسخين اقتصادي عالي الكفاءة.' },
+  { key: 'cover', label: 'غطاء مسبح', hint: 'حماية وتقليل التبخر.' },
+  { key: 'robot', label: 'روبوت تنظيف', hint: 'تنظيف أوتوماتيكي لقاع المسبح.' },
+  { key: 'ladder', label: 'سلم ستانلس', hint: 'سلالم دخول آمنة.' },
+  { key: 'jacuzzi', label: 'جاكوزي / سبا', hint: 'منطقة استرخاء منفصلة.' },
+  { key: 'waterFeature', label: 'شلال / عنصر مائي', hint: 'شكل جمالي وصوت مياه.' },
+  { key: 'slide', label: 'زحليقة مائية', hint: 'للمسابح العائلية والمنتجعات.' },
+  { key: 'design', label: 'تصميم هندسي', hint: 'مخططات وتفاصيل تنفيذية.' },
+  { key: 'permit', label: 'رسوم وتراخيص', hint: 'استخراج التراخيص اللازمة.' },
+  { key: 'replaceEquipment', label: 'استبدال المعدات القديمة', hint: 'غرفة معدات جديدة بالكامل.' },
+];
+
+const ADDONS_BY_SERVICE: Record<QuoteServiceType, (keyof QuoteAddons)[]> = {
+  new_pool: ['saltSystem', 'heater', 'heatPump', 'cover', 'robot', 'ladder', 'jacuzzi', 'waterFeature', 'slide', 'design', 'permit'],
+  renovation: ['saltSystem', 'heater', 'heatPump', 'cover', 'robot', 'ladder', 'jacuzzi', 'waterFeature', 'slide', 'design', 'replaceEquipment'],
+  maintenance: [],
+  equipment: ['saltSystem', 'heater', 'heatPump', 'cover', 'robot', 'ladder'],
+};
+
+const CATEGORY_LABELS: Record<QuoteLineCategory, string> = {
+  earthworks: 'أعمال الحفر والردم',
+  structure: 'الأعمال الإنشائية',
+  finishing: 'التشطيبات والمحيط',
+  equipment: 'المعدات والتشغيل',
+  extras: 'إضافات ورسوم',
+  maintenance: 'الصيانة الدورية',
+};
+
+const initialInput: QuoteInput = {
+  serviceType: 'new_pool',
+  usage: 'villa',
+  construction: 'concrete',
+  finish: 'standard',
+  equipmentTier: 'standard',
+  length: 8,
+  width: 4,
+  shallowDepth: 1.2,
+  deepDepth: 2,
+  deckWidth: 1,
+  fenceLength: 0,
+  maintenanceMonths: 12,
+  addons: {
+    saltSystem: false,
+    heater: false,
+    heatPump: false,
+    cover: false,
+    robot: false,
+    ladder: false,
+    jacuzzi: false,
+    waterFeature: false,
+    slide: false,
+    design: false,
+    permit: false,
+    replaceEquipment: false,
+  },
   name: '',
   phone: '',
+  city: '',
   notes: '',
 };
 
-const poolTypes = ['مسبح فيلا', 'مسبح فندق', 'مسبح منتجع', 'أخرى'];
+function NumberField({
+  label,
+  suffix,
+  defaultValue,
+  step = '0.1',
+  min = 0,
+  max,
+  onChange,
+}: {
+  label: string;
+  suffix?: string;
+  defaultValue: number;
+  step?: string;
+  min?: number;
+  max?: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-navy-900/70">
+        <span>{label}</span>
+        {suffix && <span className="text-[10px] font-normal text-muted">{suffix}</span>}
+      </span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min={min}
+        max={max}
+        step={step}
+        defaultValue={defaultValue || ''}
+        onChange={(event) => {
+          const value = event.target.value === '' ? 0 : Number(event.target.value);
+          onChange(Number.isFinite(value) ? Math.max(min, value) : min);
+        }}
+        placeholder="0"
+        className="field"
+      />
+    </label>
+  );
+}
 
-const steps = [
-  { title: 'نوع المسبح', icon: Waves },
-  { title: 'المقاس', icon: Ruler },
-  { title: 'بياناتك', icon: UserRound },
-  { title: 'الملخص', icon: ClipboardCheck },
-];
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case '&':
+        return '&amp;';
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '"':
+        return '&quot;';
+      default:
+        return '&#39;';
+    }
+  });
+}
 
-export default function QuoteCalculator() {
+export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<FormState>(initialForm);
+  const [input, setInput] = useState<QuoteInput>(initialInput);
   const [error, setError] = useState('');
   const [prepared, setPrepared] = useState(false);
   const reduced = useReducedMotion();
 
-  const update = (key: keyof FormState, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+  const quote = useMemo(() => calculateQuote(input, pricing), [input, pricing]);
+
+  const update = <K extends keyof QuoteInput>(key: K, value: QuoteInput[K]) => {
+    setInput((prev) => ({ ...prev, [key]: value }));
     setError('');
     setPrepared(false);
   };
 
-  const validate = () => {
-    if (step === 0 && !form.poolType) {
-      setError('اختر نوع المسبح للمتابعة.');
-      return false;
-    }
-    if (step === 1) {
-      if (!form.length || !form.width || !form.depth) {
-        setError('أدخل الطول والعرض والعمق.');
-        return false;
-      }
-      if ([form.length, form.width, form.depth].some((v) => Number(v) <= 0)) {
-        setError('يجب أن تكون القياسات أكبر من صفر.');
-        return false;
-      }
-    }
+  const toggleAddon = (key: keyof QuoteAddons) => {
+    setInput((prev) => ({
+      ...prev,
+      addons: { ...prev.addons, [key]: !prev.addons[key] },
+    }));
+    setError('');
+    setPrepared(false);
+  };
+
+  const showConstruction = input.serviceType === 'new_pool';
+  const showFinish = input.serviceType === 'new_pool' || input.serviceType === 'renovation';
+  const showEquipmentTier = input.serviceType !== 'maintenance';
+  const showDeck = input.serviceType === 'new_pool' || input.serviceType === 'renovation';
+  const addonKeys = ADDONS_BY_SERVICE[input.serviceType];
+
+  const validateStep = () => {
     if (step === 2) {
-      if (!form.name.trim()) {
-        setError('أدخل الاسم.');
+      if (input.length <= 0 || input.width <= 0) {
+        setError('أدخل طول وعرض المسبح بشكل صحيح.');
         return false;
       }
-      if (form.phone.replace(/\D/g, '').length < 10) {
-        setError('أدخل رقم هاتف صحيحاً.');
+      if (input.shallowDepth <= 0 || input.deepDepth <= 0) {
+        setError('أدخل عمق المسبح (الضحل والعميق).');
+        return false;
+      }
+      if (input.deepDepth < input.shallowDepth) {
+        setError('العمق العميق يجب أن يكون أكبر من أو يساوي العمق الضحل.');
         return false;
       }
     }
@@ -79,56 +228,194 @@ export default function QuoteCalculator() {
   };
 
   const next = () => {
-    if (!validate()) return;
-    setStep((s) => Math.min(3, s + 1));
+    if (!validateStep()) return;
+    setStep((current) => Math.min(steps.length - 1, current + 1));
   };
 
   const back = () => {
     setError('');
-    setStep((s) => Math.max(0, s - 1));
+    setStep((current) => Math.max(0, current - 1));
   };
 
-  const message = [
-    'مرحباً أكوا فيجن،',
-    'أرغب في طلب عرض سعر لمسبح:',
-    `• نوع المسبح: ${form.poolType}`,
-    `• المقاس: الطول ${form.length} م × العرض ${form.width} م × العمق ${form.depth} م`,
-    `• الاسم: ${form.name}`,
-    `• الهاتف: ${form.phone}`,
-    form.notes.trim() ? `• ملاحظات: ${form.notes.trim()}` : '',
-    '',
-    'بانتظار عرض السعر المناسب. شكراً لكم.',
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const goToStep = (index: number) => {
+    if (index <= step) {
+      setError('');
+      setStep(index);
+    }
+  };
 
   const progress = ((step + 1) / steps.length) * 100;
+  const selectedAddons = ALL_ADDONS.filter((addon) => input.addons[addon.key]);
+
+  const buildMessage = () => {
+    const lines = [
+      'مرحباً أكوا فيجن،',
+      `أرغب في عرض سعر — ${SERVICE_LABELS[input.serviceType]}`,
+      '',
+      `• الاستخدام: ${USAGE_LABELS[input.usage]}`,
+      `• المقاس: ${formatQty(input.length)} × ${formatQty(input.width)} م — العمق ${formatQty(input.shallowDepth)} إلى ${formatQty(input.deepDepth)} م`,
+      `• مساحة المياه: ${formatQty(quote.metrics.waterSurface)} م² — الحجم: ${formatQty(quote.metrics.volume)} م³`,
+      showConstruction ? `• الإنشاء: ${CONSTRUCTION_LABELS[input.construction]}` : '',
+      showFinish ? `• التشطيب: ${FINISH_LABELS[input.finish]}` : '',
+      showEquipmentTier ? `• مستوى المعدات: ${EQUIPMENT_LABELS[input.equipmentTier]}` : '',
+      input.serviceType === 'maintenance' ? `• مدة العقد: ${input.maintenanceMonths} شهر` : '',
+      input.serviceType === 'maintenance' ? `• قيمة الصيانة الشهرية التقديرية: ${quote.priced ? formatEGP(quote.maintenanceMonthly) : 'قيد الاعتماد'}` : '',
+      selectedAddons.length ? `• إضافات: ${selectedAddons.map((addon) => addon.label).join('، ')}` : '',
+      input.notes.trim() ? `• ملاحظات: ${input.notes.trim()}` : '',
+      '',
+      `• الاسم: ${input.name}`,
+      `• الهاتف: ${input.phone}`,
+      input.city.trim() ? `• المدينة: ${input.city.trim()}` : '',
+      '',
+      quote.priced
+        ? `الإجمالي التقديري: ${formatEGP(quote.total)} (نطاق ${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)})`
+        : 'الأسعار قيد الاعتماد — أرجو إرسال عرض سعر رسمي.',
+      'شكراً لكم.',
+    ];
+    return lines.filter(Boolean).join('\n');
+  };
+
+  const handleWhatsApp = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!input.name.trim()) {
+      event.preventDefault();
+      setError('أدخل اسمك قبل إرسال الطلب.');
+      document.getElementById('quote-contact')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (input.phone.replace(/\D/g, '').length < 10) {
+      event.preventDefault();
+      setError('أدخل رقم هاتف صحيحاً (10 أرقام على الأقل).');
+      document.getElementById('quote-contact')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    setPrepared(true);
+  };
+
+  const printQuote = () => {
+    const win = window.open('', '_blank', 'width=900,height=720');
+    if (!win) {
+      setError('تعذّر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.');
+      return;
+    }
+
+    const rows = quote.lines
+      .map((line) => {
+        const priceCells = quote.priced
+          ? `<td>${formatEGP(line.unitPrice)}</td><td>${formatEGP(line.total)}</td>`
+          : '';
+        return `<tr><td>${escapeHtml(line.label)}</td><td>${formatQty(line.qty)} ${escapeHtml(line.unit)}</td>${priceCells}</tr>`;
+      })
+      .join('');
+
+    const totals = quote.priced
+      ? `
+        <div class="totals">
+          ${quote.contingency > 0 ? `<div><span>هامش احتياطي</span><strong>${formatEGP(quote.contingency)}</strong></div>` : ''}
+          ${quote.vat > 0 ? `<div><span>ضريبة القيمة المضافة</span><strong>${formatEGP(quote.vat)}</strong></div>` : ''}
+          <div class="grand"><span>الإجمالي التقديري</span><strong>${formatEGP(quote.total)}</strong></div>
+          ${quote.totalHigh > quote.total ? `<div><span>النطاق التقديري</span><strong>${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)}</strong></div>` : ''}
+        </div>`
+      : `<p class="pending">الأسعار قيد الاعتماد. هذا المستند يوضح المقاسات والبنود المطلوبة فقط، وسيتم إرسال عرض السعر الرسمي بعد المراجعة.</p>`;
+
+    const html = `<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8" />
+<title>عرض سعر تقديري — أكوا فيجن</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #06283d; padding: 34px; margin: 0; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #14b8c4; padding-bottom: 16px; }
+  h1 { margin: 0; font-size: 22px; }
+  .brand { color: #14b8c4; font-weight: 700; letter-spacing: .04em; }
+  .meta { font-size: 12px; color: #647a84; line-height: 1.9; text-align: left; }
+  h2 { font-size: 15px; margin: 26px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #06283d; color: #fff; padding: 8px; text-align: right; }
+  td { border-bottom: 1px solid #e6eef1; padding: 8px; }
+  tr:nth-child(even) td { background: #f7fbfc; }
+  .totals { margin-top: 18px; margin-right: auto; width: 320px; font-size: 13px; }
+  .totals div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed #dbe7eb; }
+  .totals .grand { border-top: 2px solid #14b8c4; border-bottom: none; margin-top: 6px; padding-top: 10px; font-size: 16px; }
+  .totals .grand strong { color: #0f9fae; }
+  .pending { background: #fbf8f2; border: 1px solid #e9dcc3; border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.9; }
+  .note { margin-top: 22px; font-size: 11px; color: #647a84; line-height: 1.9; border-top: 1px solid #e6eef1; padding-top: 12px; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="brand">AQUA VISION — أكوا فيجن</p>
+      <h1>عرض سعر تقديري</h1>
+      <p class="meta">${escapeHtml(SERVICE_LABELS[input.serviceType])}</p>
+    </div>
+    <div class="meta">
+      <div>التاريخ: ${new Date().toLocaleDateString('ar-EG')}</div>
+      <div>صلاحية العرض: ${pricing.validityDays} يوم</div>
+      <div>العميل: ${escapeHtml(input.name || '—')}</div>
+      <div>الهاتف: ${escapeHtml(input.phone || '—')}</div>
+    </div>
+  </header>
+
+  <h2>بيانات المشروع</h2>
+  <table>
+    <tbody>
+      <tr><td>الاستخدام</td><td>${escapeHtml(USAGE_LABELS[input.usage])}</td><td>المقاس</td><td>${formatQty(input.length)} × ${formatQty(input.width)} م</td></tr>
+      <tr><td>العمق</td><td>${formatQty(input.shallowDepth)} – ${formatQty(input.deepDepth)} م</td><td>مساحة المياه</td><td>${formatQty(quote.metrics.waterSurface)} م²</td></tr>
+      <tr><td>حجم المياه</td><td>${formatQty(quote.metrics.volume)} م³</td><td>معدل التدوير</td><td>كل ${quote.metrics.turnoverHours} ساعات</td></tr>
+      ${showConstruction ? `<tr><td>نوع الإنشاء</td><td>${escapeHtml(CONSTRUCTION_LABELS[input.construction])}</td><td>التشطيب</td><td>${escapeHtml(FINISH_LABELS[input.finish])}</td></tr>` : ''}
+    </tbody>
+  </table>
+
+  <h2>البنود والكميات</h2>
+  <table>
+    <thead>
+      <tr><th>البند</th><th>الكمية</th>${quote.priced ? '<th>سعر الوحدة</th><th>الإجمالي</th>' : ''}</tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+
+  ${totals}
+
+  <p class="note">${escapeHtml(pricing.notes)}<br />هذا العرض تقديري بناءً على البيانات المدخلة ويخضع لمعاينة الموقع قبل الاعتماد النهائي. للتواصل: 01091799665.</p>
+</body>
+</html>`;
+
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    window.setTimeout(() => win.print(), 400);
+  };
+
+  const formatRange = () =>
+    quote.totalHigh > quote.total ? `${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)}` : '';
 
   return (
     <section id="quote" className="section-pad relative overflow-hidden bg-navy-950 text-white">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_8%_10%,rgba(20,184,196,.18),transparent_34%),radial-gradient(circle_at_92%_88%,rgba(233,220,195,.1),transparent_34%)]" />
       <div className="hero-ripple pointer-events-none absolute inset-0 opacity-20" aria-hidden="true" />
-      <div className="shell relative grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+      <div className="shell relative grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
         <div>
-          <SectionEyebrow number="05" label="عرض السعر" tone="dark" />
-          <h2 className="display-lg mt-6 max-w-[12ch]">
-            احسب طلبك <span className="text-primary-300">في 4 خطوات</span>
+          <SectionEyebrow number="05" label="حاسبة المقاسات" tone="dark" />
+          <h2 className="display-lg mt-6 max-w-[13ch]">
+            احسب مسبحك <span className="text-primary-300">في 5 خطوات</span>
           </h2>
           <p className="mt-6 max-w-md text-sm leading-8 text-white/55">
-            أخبرنا بتفاصيل مشروعك، وسنجهز رسالة واتساب منظمة لفريقنا. لا تظهر أي أسعار هنا؛ نعود إليك بعرض مخصص بعد مراجعة التفاصيل.
+            أدخل تفاصيل مشروعك لتحصل على المقاسات والكميات وعرض سعر تفصيلي لحظي. الأرقام المالية
+            تظهر فقط بعد اعتماد الأسعار، ويمكنك دائماً طلب عرض رسمي من فريقنا.
           </p>
 
-          <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-1">
-            {steps.map((item, i) => {
-              const active = i === step;
-              const done = i < step;
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-5 lg:grid-cols-1">
+            {steps.map((item, index) => {
+              const active = index === step;
+              const done = index < step;
+              const Icon = item.icon;
               return (
                 <button
                   key={item.title}
                   type="button"
-                  onClick={() => {
-                    if (i <= step) setStep(i);
-                  }}
+                  onClick={() => goToStep(index)}
+                  disabled={index > step}
                   className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-right transition ${
                     active
                       ? 'border-primary-400/40 bg-primary-500/10 text-white'
@@ -138,15 +425,54 @@ export default function QuoteCalculator() {
                   }`}
                   aria-current={active ? 'step' : undefined}
                 >
-                  <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                    active ? 'bg-primary-500 text-navy-950' : done ? 'bg-primary-500/20 text-primary-300' : 'bg-white/[0.06] text-white/35'
-                  }`}>
-                    {done ? <Check className="h-4 w-4" /> : String(i + 1).padStart(2, '0')}
+                  <span
+                    className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                      active
+                        ? 'bg-primary-500 text-navy-950'
+                        : done
+                          ? 'bg-primary-500/20 text-primary-300'
+                          : 'bg-white/[0.06] text-white/35'
+                    }`}
+                  >
+                    {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                   </span>
                   <span className="text-xs font-semibold">{item.title}</span>
                 </button>
               );
             })}
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4" aria-live="polite">
+            <p className="flex items-center gap-2 text-[11px] font-semibold text-primary-300">
+              <Gauge className="h-4 w-4" />
+              ملخص لحظي
+            </p>
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <dt className="text-white/40">مساحة المياه</dt>
+                <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.waterSurface)} م²</dd>
+              </div>
+              <div>
+                <dt className="text-white/40">حجم المياه</dt>
+                <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.volume)} م³</dd>
+              </div>
+              <div>
+                <dt className="text-white/40">عمق متوسط</dt>
+                <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.avgDepth)} م</dd>
+              </div>
+              <div>
+                <dt className="text-white/40">تدوير المياه</dt>
+                <dd className="mt-0.5 font-bold text-white">كل {quote.metrics.turnoverHours} س</dd>
+              </div>
+            </dl>
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">الإجمالي التقديري</p>
+              {quote.priced ? (
+                <p className="mt-1 font-display text-xl font-bold text-primary-300">{formatEGP(quote.total)}</p>
+              ) : (
+                <p className="mt-1 text-xs font-semibold text-sand-200">قيد اعتماد الأسعار</p>
+              )}
+            </div>
           </div>
         </div>
 
@@ -158,7 +484,9 @@ export default function QuoteCalculator() {
           <div className="p-5 sm:p-8">
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-600">STEP {String(step + 1).padStart(2, '0')}</p>
+                <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-600">
+                  STEP {String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}
+                </p>
                 <h3 className="mt-1 font-display text-xl font-bold text-navy-900">{steps[step].title}</h3>
               </div>
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
@@ -169,100 +497,364 @@ export default function QuoteCalculator() {
               </span>
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={step}
-                initial={reduced ? false : { opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reduced ? undefined : { opacity: 0, x: 12 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              >
+            <motion.div
+              key={step}
+              initial={reduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
                 {step === 0 && (
                   <div className="grid gap-3 sm:grid-cols-2">
-                    {poolTypes.map((type) => (
+                    {(Object.keys(SERVICE_LABELS) as QuoteServiceType[]).map((service) => (
                       <button
-                        key={type}
+                        key={service}
                         type="button"
-                        onClick={() => update('poolType', type)}
-                        className={`flex min-h-16 items-center gap-3 rounded-2xl border px-4 text-right text-sm font-semibold transition ${
-                          form.poolType === type
+                        onClick={() => {
+                          setInput((prev) => ({
+                            ...prev,
+                            serviceType: service,
+                            addons: service === 'maintenance' ? initialInput.addons : prev.addons,
+                          }));
+                          setError('');
+                          setPrepared(false);
+                        }}
+                        className={`flex min-h-[5.5rem] flex-col items-start justify-center gap-1.5 rounded-2xl border px-4 py-3 text-right transition ${
+                          input.serviceType === service
                             ? 'border-primary-500 bg-primary-50 text-navy-900'
-                            : 'border-navy-900/10 bg-white text-navy-900/65 hover:border-primary-200 hover:bg-water'
+                            : 'border-navy-900/10 bg-white text-navy-900/70 hover:border-primary-200 hover:bg-water'
                         }`}
                       >
-                        <span className={`flex h-8 w-8 items-center justify-center rounded-full ${form.poolType === type ? 'bg-primary-500 text-white' : 'bg-water text-primary-600'}`}>
-                          <Waves className="h-4 w-4" />
+                        <span className="flex items-center gap-2 text-sm font-bold">
+                          <span
+                            className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                              input.serviceType === service
+                                ? 'bg-primary-500 text-white'
+                                : 'bg-water text-primary-600'
+                            }`}
+                          >
+                            <Waves className="h-3.5 w-3.5" />
+                          </span>
+                          {SERVICE_LABELS[service]}
                         </span>
-                        {type}
+                        <span className="text-[11px] leading-5 text-muted">{SERVICE_HINTS[service]}</span>
                       </button>
                     ))}
                   </div>
                 )}
 
                 {step === 1 && (
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    {[
-                      { key: 'length' as const, label: 'الطول (م)' },
-                      { key: 'width' as const, label: 'العرض (م)' },
-                      { key: 'depth' as const, label: 'العمق (م)' },
-                    ].map((field) => (
-                      <label key={field.key} className="block">
-                        <span className="mb-2 block text-xs font-semibold text-navy-900/65">{field.label}</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          inputMode="decimal"
-                          value={form[field.key]}
-                          onChange={(e) => update(field.key, e.target.value)}
-                          placeholder="0"
-                          className="field"
-                        />
-                      </label>
-                    ))}
+                  <div className="space-y-5">
+                    <div>
+                      <p className="mb-2 text-xs font-semibold text-navy-900/70">طبيعة الاستخدام</p>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {(Object.keys(USAGE_LABELS) as QuoteInput['usage'][]).map((usage) => (
+                          <button
+                            key={usage}
+                            type="button"
+                            onClick={() => update('usage', usage)}
+                            className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                              input.usage === usage
+                                ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                            }`}
+                          >
+                            {USAGE_LABELS[usage]}
+                          </button>
+                        ))}
+                      </div>
+                      {(input.usage === 'hotel' || input.usage === 'resort') && (
+                        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-primary-700">
+                          <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+                          الاستخدام التجاري يرفع معدل تدوير المياه إلى مرة كل {quote.metrics.turnoverHours} ساعات.
+                        </p>
+                      )}
+                    </div>
+
+                    {showConstruction && (
+                      <div>
+                        <p className="mb-2 text-xs font-semibold text-navy-900/70">نوع الإنشاء</p>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          {(Object.keys(CONSTRUCTION_LABELS) as QuoteInput['construction'][]).map((construction) => (
+                            <button
+                              key={construction}
+                              type="button"
+                              onClick={() => update('construction', construction)}
+                              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                input.construction === construction
+                                  ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                  : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                              }`}
+                            >
+                              {CONSTRUCTION_LABELS[construction]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {showFinish && (
+                      <div>
+                        <p className="mb-2 text-xs font-semibold text-navy-900/70">مستوى التشطيب</p>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          {(Object.keys(FINISH_LABELS) as QuoteInput['finish'][]).map((finish) => (
+                            <button
+                              key={finish}
+                              type="button"
+                              onClick={() => update('finish', finish)}
+                              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                input.finish === finish
+                                  ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                  : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                              }`}
+                            >
+                              {FINISH_LABELS[finish]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {showEquipmentTier && (
+                      <div>
+                        <p className="mb-2 text-xs font-semibold text-navy-900/70">مستوى المعدات</p>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          {(Object.keys(EQUIPMENT_LABELS) as QuoteInput['equipmentTier'][]).map((tier) => (
+                            <button
+                              key={tier}
+                              type="button"
+                              onClick={() => update('equipmentTier', tier)}
+                              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                input.equipmentTier === tier
+                                  ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                  : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                              }`}
+                            >
+                              {EQUIPMENT_LABELS[tier]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {step === 2 && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block">
-                      <span className="mb-2 block text-xs font-semibold text-navy-900/65">الاسم</span>
-                      <input value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="اسمك الكريم" className="field" autoComplete="name" />
-                    </label>
-                    <label className="block">
-                      <span className="mb-2 block text-xs font-semibold text-navy-900/65">رقم الهاتف</span>
-                      <input value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="01xxxxxxxxx" inputMode="tel" className="field" autoComplete="tel" dir="ltr" />
-                    </label>
-                    <label className="block sm:col-span-2">
-                      <span className="mb-2 block text-xs font-semibold text-navy-900/65">ملاحظات إضافية <span className="font-normal text-muted">(اختياري)</span></span>
-                      <textarea value={form.notes} onChange={(e) => update('notes', e.target.value)} placeholder="أي تفاصيل تساعدنا في فهم مشروعك..." rows={4} className="field resize-none" />
-                    </label>
+                  <div className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <NumberField label="الطول" suffix="متر" defaultValue={input.length} onChange={(value) => update('length', value)} />
+                      <NumberField label="العرض" suffix="متر" defaultValue={input.width} onChange={(value) => update('width', value)} />
+                      <NumberField label="العمق الضحل" suffix="متر" defaultValue={input.shallowDepth} onChange={(value) => update('shallowDepth', value)} />
+                      <NumberField label="العمق العميق" suffix="متر" defaultValue={input.deepDepth} onChange={(value) => update('deepDepth', value)} />
+                    </div>
+
+                    {showDeck && (
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <NumberField label="عرض الأرضية المحيطة" suffix="متر" defaultValue={input.deckWidth} onChange={(value) => update('deckWidth', value)} />
+                        <NumberField label="طول سور الحماية" suffix="متر طولي" defaultValue={input.fenceLength} onChange={(value) => update('fenceLength', value)} />
+                      </div>
+                    )}
+
+                    {input.serviceType === 'maintenance' && (
+                      <NumberField label="مدة عقد الصيانة" suffix="شهر" step="1" min={1} defaultValue={input.maintenanceMonths} onChange={(value) => update('maintenanceMonths', value)} />
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-water p-4 text-[11px] sm:grid-cols-4">
+                      <div>
+                        <p className="text-muted">مساحة المياه</p>
+                        <p className="mt-1 font-bold text-navy-900">{formatQty(quote.metrics.waterSurface)} م²</p>
+                      </div>
+                      <div>
+                        <p className="text-muted">المحيط</p>
+                        <p className="mt-1 font-bold text-navy-900">{formatQty(quote.metrics.perimeter)} م.ط</p>
+                      </div>
+                      <div>
+                        <p className="text-muted">حجم المياه</p>
+                        <p className="mt-1 font-bold text-navy-900">{formatQty(quote.metrics.volume)} م³</p>
+                      </div>
+                      <div>
+                        <p className="text-muted">التصريف المطلوب</p>
+                        <p className="mt-1 font-bold text-navy-900">{formatQty(quote.metrics.requiredFlow)} م³/س</p>
+                      </div>
+                    </div>
                   </div>
                 )}
 
                 {step === 3 && (
-                  <div className="space-y-4">
-                    <div className="overflow-hidden rounded-2xl border border-navy-900/10">
-                      {[
-                        ['نوع المسبح', form.poolType],
-                        ['المقاس', `${form.length} م × ${form.width} م × ${form.depth} م`],
-                        ['الاسم', form.name],
-                        ['الهاتف', form.phone],
-                        ['ملاحظات', form.notes || 'لا توجد'],
-                      ].map(([label, value]) => (
-                        <div key={label} className="flex items-start justify-between gap-4 border-b border-navy-900/[0.06] px-4 py-3 text-sm last:border-b-0">
-                          <span className="text-muted">{label}</span>
-                          <span className="max-w-[65%] text-left font-semibold text-navy-900" dir={label === 'الهاتف' ? 'ltr' : undefined}>{value}</span>
+                  <div className="space-y-3">
+                    {addonKeys.length === 0 ? (
+                      <div className="rounded-2xl bg-water px-4 py-5 text-center text-xs leading-6 text-navy-900/60">
+                        عقد الصيانة لا يحتاج إضافات. سنقوم بفحص المسبح وتحديد خطة الصيانة المناسبة بعد التواصل.
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-xs leading-6 text-muted">
+                          اختر ما تحتاجه فقط. يمكنك تخطي هذه الخطوة والمتابعة بعرض السعر الأساسي.
+                        </p>
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {ALL_ADDONS.filter((addon) => addonKeys.includes(addon.key)).map((addon) => {
+                            const active = input.addons[addon.key];
+                            return (
+                              <button
+                                key={addon.key}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => toggleAddon(addon.key)}
+                                className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 text-right transition ${
+                                  active
+                                    ? 'border-primary-500 bg-primary-50'
+                                    : 'border-navy-900/10 hover:border-primary-200 hover:bg-water'
+                                }`}
+                              >
+                                <span
+                                  className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border ${
+                                    active ? 'border-primary-500 bg-primary-500 text-white' : 'border-navy-900/20 bg-white'
+                                  }`}
+                                >
+                                  {active && <Check className="h-3.5 w-3.5" />}
+                                </span>
+                                <span>
+                                  <span className="block text-xs font-bold text-navy-900">{addon.label}</span>
+                                  <span className="mt-0.5 block text-[10px] leading-5 text-muted">{addon.hint}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
-                      ))}
-                    </div>
-                    <p className="rounded-2xl bg-sand-50 px-4 py-3 text-xs leading-6 text-navy-900/60">
-                      لن يتم إرسال أي بيانات إلى قاعدة البيانات من هذه الحاسبة. سيتم تجهيز رسالة واتساب تحتوي تفاصيل طلبك فقط.
-                    </p>
+                      </>
+                    )}
                   </div>
                 )}
-              </motion.div>
-            </AnimatePresence>
+
+                {step === 4 && (
+                  <div className="space-y-5">
+                    {!quote.enabled ? (
+                      <div className="flex items-start gap-2.5 rounded-2xl border border-sand-200 bg-sand-50 px-4 py-3 text-xs leading-6 text-navy-900/70">
+                        <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-sand-500" />
+                        <p>
+                          الأسعار المالية قيد الاعتماد حالياً. الحاسبة تعرض لك المقاسات والكميات والبنود
+                          المطلوبة، ويجهّز فريقنا عرض سعر رسمياً بعد مراجعة التفاصيل.
+                        </p>
+                      </div>
+                    ) : !quote.priced ? (
+                      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                        <p>
+                          بعض بنود هذا المشروع لم تُسعّر بعد من الإدارة، لذلك لن نعرض رقماً غير دقيق.
+                          أرسل التفاصيل وسنعود إليك بعرض سعر مكتمل.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border border-primary-100 bg-primary-50/70 px-4 py-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-700">الإجمالي التقديري</p>
+                        <p className="mt-1 font-display text-3xl font-bold text-navy-900">{formatEGP(quote.total)}</p>
+                        {formatRange() && (
+                          <p className="mt-1 text-xs font-semibold text-navy-900/60">النطاق التقديري: {formatRange()}</p>
+                        )}
+                        <p className="mt-2 text-[10px] leading-5 text-muted">
+                          صلاحية العرض {pricing.validityDays} يوم — الأسعار تقديرية وتخضع لمعاينة الموقع.
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="overflow-hidden rounded-2xl border border-navy-900/10">
+                      <div className="max-h-[22rem] overflow-auto">
+                        <table className="w-full min-w-[26rem] text-right text-xs">
+                          <thead className="sticky top-0 bg-navy-950 text-white">
+                            <tr>
+                              <th className="px-3 py-2.5 font-semibold">البند</th>
+                              <th className="px-3 py-2.5 font-semibold">الكمية</th>
+                              {quote.priced && <th className="px-3 py-2.5 font-semibold">الإجمالي</th>}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {quote.lines.map((line) => (
+                              <tr key={line.key} className="border-b border-navy-900/[0.06] last:border-b-0">
+                                <td className="px-3 py-2.5">
+                                  <span className="block font-semibold text-navy-900">{line.label}</span>
+                                  <span className="text-[10px] text-muted">{CATEGORY_LABELS[line.category]}</span>
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2.5 text-navy-900/70">
+                                  {formatQty(line.qty)} {line.unit}
+                                </td>
+                                {quote.priced && (
+                                  <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-navy-900">{formatEGP(line.total)}</td>
+                                )}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {quote.priced && (quote.contingency > 0 || quote.vat > 0) && (
+                      <div className="space-y-1.5 rounded-2xl bg-water px-4 py-3 text-xs">
+                        <div className="flex justify-between text-muted">
+                          <span>إجمالي البنود</span>
+                          <span className="font-semibold text-navy-900">{formatEGP(quote.subtotal)}</span>
+                        </div>
+                        {quote.contingency > 0 && (
+                          <div className="flex justify-between text-muted">
+                            <span>هامش احتياطي</span>
+                            <span className="font-semibold text-navy-900">{formatEGP(quote.contingency)}</span>
+                          </div>
+                        )}
+                        {quote.vat > 0 && (
+                          <div className="flex justify-between text-muted">
+                            <span>ضريبة القيمة المضافة</span>
+                            <span className="font-semibold text-navy-900">{formatEGP(quote.vat)}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div id="quote-contact" className="grid gap-4 border-t border-navy-900/[0.07] pt-5 sm:grid-cols-2">
+                      <label className="block">
+                        <span className="mb-2 block text-xs font-semibold text-navy-900/70">الاسم</span>
+                        <input
+                          value={input.name}
+                          onChange={(event) => update('name', event.target.value)}
+                          placeholder="اسمك الكريم"
+                          autoComplete="name"
+                          className="field"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-2 block text-xs font-semibold text-navy-900/70">رقم الهاتف</span>
+                        <input
+                          value={input.phone}
+                          onChange={(event) => update('phone', event.target.value)}
+                          placeholder="01xxxxxxxxx"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          dir="ltr"
+                          className="field"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-2 block text-xs font-semibold text-navy-900/70">المدينة / المنطقة</span>
+                        <input
+                          value={input.city}
+                          onChange={(event) => update('city', event.target.value)}
+                          placeholder="القاهرة الجديدة…"
+                          className="field"
+                        />
+                      </label>
+                      <label className="block sm:col-span-2">
+                        <span className="mb-2 block text-xs font-semibold text-navy-900/70">
+                          ملاحظات إضافية <span className="font-normal text-muted">(اختياري)</span>
+                        </span>
+                        <textarea
+                          value={input.notes}
+                          onChange={(event) => update('notes', event.target.value)}
+                          placeholder="أي تفاصيل تساعدنا في فهم مشروعك..."
+                          rows={3}
+                          className="field resize-none"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+            </motion.div>
 
             {error && (
               <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600" role="alert" aria-live="polite">
@@ -270,7 +862,7 @@ export default function QuoteCalculator() {
               </p>
             )}
 
-            <div className="mt-7 flex items-center justify-between gap-3 border-t border-navy-900/[0.07] pt-5">
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-navy-900/[0.07] pt-5">
               <button
                 type="button"
                 onClick={back}
@@ -281,30 +873,41 @@ export default function QuoteCalculator() {
                 السابق
               </button>
 
-              {step < 3 ? (
+              {step < steps.length - 1 ? (
                 <button type="button" onClick={next} className="btn btn-dark !min-h-11 !px-5 !text-xs">
-                  التالي
+                  {step === steps.length - 2 ? 'اعرض السعر' : 'التالي'}
                   <ArrowLeft className="h-4 w-4" />
                 </button>
               ) : (
-                <a
-                  href={whatsappLink(message)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setPrepared(true)}
-                  className="btn btn-primary !min-h-11 !px-5 !text-xs"
-                >
-                  <WhatsAppIcon className="h-4 w-4" />
-                  إرسال على واتساب
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={printQuote} className="btn btn-outline !min-h-11 !px-4 !text-xs">
+                    <Printer className="h-4 w-4" />
+                    طباعة
+                  </button>
+                  <a
+                    href={whatsappLink(buildMessage())}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleWhatsApp}
+                    className="btn btn-primary !min-h-11 !px-5 !text-xs"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
+                    إرسال الطلب
+                  </a>
+                </div>
               )}
             </div>
 
-            {prepared && step === 3 && (
+            {prepared && step === 4 && (
               <p className="mt-3 text-center text-[11px] font-medium text-primary-700" role="status">
-                تم تجهيز رسالتك — أكمل الإرسال من نافذة واتساب.
+                تم تجهيز ملخص طلبك — أكمل الإرسال من نافذة واتساب.
               </p>
             )}
+
+            <p className="mt-4 flex items-start gap-1.5 text-[10px] leading-5 text-muted">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary-600" />
+              لا نحتفظ ببياناتك في هذه الحاسبة؛ يتم تجهيز رسالة واتساب فقط، أو يمكنك طباعة العرض وحفظه.
+            </p>
           </div>
         </div>
       </div>

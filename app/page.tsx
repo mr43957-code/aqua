@@ -17,7 +17,7 @@ import FeaturedProducts from '@/components/public/FeaturedProducts';
 import TestimonialsSection from '@/components/public/TestimonialsSection';
 import FaqSection from '@/components/public/FaqSection';
 import VideoCta from '@/components/public/VideoCta';
-import { getHomePageData } from '@/lib/actions/public-data';
+import { getHomePageData, getPublicQuotePricing } from '@/lib/actions/public-data';
 import { resolveSiteUrl } from '@/lib/site-url';
 
 export const revalidate = 60;
@@ -35,7 +35,7 @@ function uniqueImages(urls: (string | null | undefined)[]): string[] {
 }
 
 export default async function HomePage() {
-  const data = await getHomePageData();
+  const [data, quotePricing] = await Promise.all([getHomePageData(), getPublicQuotePricing()]);
 
   const heroSlider = data.heroSlider;
   const bottomSlider = data.bottomSlider;
@@ -139,7 +139,7 @@ export default async function HomePage() {
 
         <ProjectsShowcase projects={projects} />
 
-        <QuoteCalculator />
+        <QuoteCalculator pricing={quotePricing} />
 
         <ProcessTimeline />
 
