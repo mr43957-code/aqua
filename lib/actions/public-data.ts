@@ -5,6 +5,7 @@
 import { unstable_cache } from 'next/cache';
 import { createPublicClient } from '@/lib/supabase/server';
 import type { SiteSettings } from '@/types';
+import { parseQuotePricing } from '@/lib/quote/pricing';
 
 const REVALIDATE = 30; // ثانية — مدة صلاحية الكاش
 const TAGS = ['public'];
@@ -129,6 +130,22 @@ async function fetchHomePageData() {
 export const getHomePageData = unstable_cache(
   fetchHomePageData,
   ['public-home-data'],
+  { revalidate: REVALIDATE, tags: TAGS }
+);
+
+// ─── إعدادات حاسبة المقاسات وعرض السعر ─────────────────────────
+async function fetchQuotePricing() {
+  const supabase = createPublicClient();
+  const { data } = await supabase
+    .from('site_settings')
+    .select('value')
+    .eq('key', 'quote_pricing')
+    .maybeSingle();
+  return parseQuotePricing(data?.value ?? null);
+}
+export const getPublicQuotePricing = unstable_cache(
+  fetchQuotePricing,
+  ['public-quote-pricing'],
   { revalidate: REVALIDATE, tags: TAGS }
 );
 

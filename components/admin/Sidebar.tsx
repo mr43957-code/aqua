@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Settings, Package,
   FolderOpen, FileText, ShoppingCart, MessageSquare, FileQuestion,
   Users, Activity, Bell, Globe, ChevronDown, ChevronRight,
-  Menu, X, Wrench, BarChart3, Star, MessageCircle, MessagesSquare
+  Menu, X, Wrench, BarChart3, Star, MessageCircle, MessagesSquare, Calculator
 } from 'lucide-react';
 
 interface NavItem {
@@ -70,6 +70,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/orders', label: 'الطلبات', icon: ShoppingCart },
       { href: '/admin/quotes', label: 'طلبات عروض السعر', icon: FileQuestion },
+      { href: '/admin/quote-pricing', label: 'أسعار الحاسبة', icon: Calculator },
       { href: '/admin/contacts', label: 'رسائل التواصل', icon: MessageSquare },
     ],
   },

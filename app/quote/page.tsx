@@ -4,15 +4,19 @@ import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
 import QuoteForm from './QuoteForm';
-import { getQuoteServices } from '@/lib/actions/public-data';
+import QuoteCalculator from '@/components/public/QuoteCalculator';
+import { getPublicQuotePricing, getQuoteServices } from '@/lib/actions/public-data';
+import { DEFAULT_QUOTE_PRICING } from '@/lib/quote/pricing';
+import type { QuotePricing } from '@/lib/quote/types';
 import { CheckCircle } from 'lucide-react';
 
-export const metadata: Metadata = { alternates: { canonical: '/quote' }, title: 'طلب عرض سعر مجاني', description: 'اطلب عرض سعر مجاني لمشروع حمام سباحة أو شبكة مياه، وسيتواصل معك فريق أكوا فيجن خلال 24 ساعة.' };
+export const metadata: Metadata = { alternates: { canonical: '/quote' }, title: 'حاسبة المقاسات وعرض السعر', description: 'احسب مقاسات مسبحك واحصل على عرض سعر تفصيلي لحظي، أو اطلب عرض سعر مجاني من فريق أكوا فيجن خلال 24 ساعة.' };
 
 export default async function QuotePage() {
   let services: any[] = [];
+  let pricing: QuotePricing = DEFAULT_QUOTE_PRICING;
   try {
-    services = await getQuoteServices();
+    [services, pricing] = await Promise.all([getQuoteServices(), getPublicQuotePricing()]);
   } catch {}
 
   const benefits = [
@@ -25,9 +29,15 @@ export default async function QuotePage() {
   return (
     <PublicLayout>
       <Breadcrumbs crumbs={[{ label: 'طلب عرض سعر' }]} />
-      <PageHero title="طلب عرض سعر مجاني" subtitle="أخبرنا عن مشروعك وسنتواصل معك خلال 24 ساعة" pageKey="quote" />
+      <PageHero title="حاسبة المقاسات وعرض السعر" subtitle="احسب مقاسات مسبحك، شاهد البنود التقديرية، وأرسل طلبك في دقائق" pageKey="quote" />
+
+      <QuoteCalculator pricing={pricing} />
 
       <div className="max-w-5xl mx-auto px-4 py-12">
+        <div className="mb-8 text-center">
+          <h2 className="text-2xl font-bold text-gray-900">أو أرسل طلبك يدوياً</h2>
+          <p className="mt-2 text-sm text-gray-500">تفضل التواصل المباشر؟ اترك بياناتك وسيتواصل معك فريقنا خلال 24 ساعة.</p>
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
           <div className="lg:col-span-2">
             <h2 className="text-xl font-bold text-gray-900 mb-5">لماذا تختار خدماتنا؟</h2>
