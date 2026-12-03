@@ -125,6 +125,10 @@ export function parseQuotePricing(value: unknown): QuotePricing {
         })()
       : asRecord(value);
 
+  // أسعار المعدات قد تتجاوز 100 (آلاف الجنيهات) — نقيّد نسبة التركيب فقط.
+  const equipment = numberBlock(DEFAULT_QUOTE_PRICING.equipment, raw.equipment);
+  equipment.installationPercent = toNumber(equipment.installationPercent, 0, 100);
+
   return {
     version: 1,
     enabled: toBoolean(raw.enabled, false),
@@ -137,7 +141,7 @@ export function parseQuotePricing(value: unknown): QuotePricing {
     rangeLowPercent: toNumber(raw.rangeLowPercent, 0, 100),
     rangeHighPercent: toNumber(raw.rangeHighPercent, 0, 100),
     rates: numberBlock(DEFAULT_QUOTE_PRICING.rates, raw.rates),
-    equipment: numberBlock(DEFAULT_QUOTE_PRICING.equipment, raw.equipment, 100),
+    equipment,
     extras: numberBlock(DEFAULT_QUOTE_PRICING.extras, raw.extras),
     maintenance: numberBlock(DEFAULT_QUOTE_PRICING.maintenance, raw.maintenance),
   };
