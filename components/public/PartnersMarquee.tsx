@@ -1,5 +1,4 @@
 // components/public/PartnersMarquee.tsx
-// عرض لوجوهات شركاء/موردين بحركة أفقية انسيابية لا تنتهي ولا تنقطع
 'use client';
 
 import Image from 'next/image';
@@ -14,42 +13,33 @@ export type Partner = {
 export default function PartnersMarquee({ partners }: { partners: Partner[] }) {
   if (!partners.length) return null;
 
-  // قائمتان متطابقتان جنباً إلى جنب — عند انتهاء الأولى تكون الثانية قد ظهرت بالكامل
-  // فيتحرك الخط إلى المنتصف بدون أي فجوة أو توقف، ثم يعيد نفسه
   const copies = [...partners, ...partners];
 
   return (
-    <section className="py-12 bg-white/30 backdrop-blur-sm border-y border-gray-100/50 overflow-hidden" dir="rtl">
-      <div className="max-w-6xl mx-auto px-4 mb-6">
-        <h2 className="text-xl font-bold text-center text-gray-700">شركاؤنا وموردونا</h2>
+    <section className="relative overflow-hidden border-b border-navy-900/[0.06] bg-water py-8" dir="rtl">
+      <div className="shell mb-5 flex items-center justify-between gap-4">
+        <p className="eyebrow !text-[0.62rem]">موردون معتمدون</p>
+        <p className="text-[11px] text-muted/70">شركاء نعمل معهم بثقة</p>
       </div>
       <div className="relative">
-        {/* تدرج على الحواف لإخفاء بداية/نهاية الشريط */}
-        <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
-        <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
-
-        {/* حاوية بنصف العرض تماماً — الحركة = -50% فتعود للموضع الأصلي دائماً */}
-        <div className="flex animate-marquee w-fit">
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-water to-transparent sm:w-28" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-water to-transparent sm:w-28" />
+        <div className="flex w-max animate-marquee items-center">
           {copies.map((partner, idx) => (
             <a
               key={`${partner.id}-${idx}`}
               href={partner.website_url ?? '#'}
               target={partner.website_url ? '_blank' : '_self'}
               rel="noopener noreferrer"
-              className="flex-shrink-0 flex items-center justify-center group px-6"
+              className="group mx-2 flex h-16 flex-shrink-0 items-center justify-center rounded-2xl border border-transparent px-5 transition hover:border-navy-900/[0.06] hover:bg-white"
+              aria-label={partner.name}
             >
               {partner.logo_url ? (
-                <div className="relative w-32 h-16 grayscale group-hover:grayscale-0 transition-all duration-300">
-                  <Image
-                    src={partner.logo_url}
-                    alt={partner.name}
-                    fill
-                    sizes="128px"
-                    className="object-contain"
-                  />
+                <div className="relative h-9 w-28 opacity-55 grayscale transition duration-300 group-hover:opacity-100 group-hover:grayscale-0 sm:h-10 sm:w-32">
+                  <Image src={partner.logo_url} alt={partner.name} fill sizes="128px" className="object-contain" />
                 </div>
               ) : (
-                <span className="text-gray-400 font-semibold text-sm whitespace-nowrap group-hover:text-primary-600 transition-colors px-4 py-2 border border-gray-200 rounded-lg">
+                <span className="whitespace-nowrap text-sm font-semibold text-navy-800/45 transition group-hover:text-primary-700">
                   {partner.name}
                 </span>
               )}

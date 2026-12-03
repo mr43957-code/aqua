@@ -6,7 +6,6 @@ import { getSiteUrl } from '@/lib/site-url';
 export type Crumb = { label: string; href?: string };
 
 export default async function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
-  // رابط مطلق لعناصر BreadcrumbList (متطلب لدى محركات البحث)
   const siteUrl = (await getSiteUrl()).replace(/\/$/, '');
 
   const jsonLd = {
@@ -26,18 +25,18 @@ export default async function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav dir="rtl" className="bg-gray-50 border-b border-gray-100" aria-label="breadcrumb">
-        <div className="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-1.5 text-sm text-gray-500 flex-wrap">
-          <Link href="/" className="hover:text-primary-600 flex items-center gap-1 transition">
-            <Home className="w-3.5 h-3.5" /> الرئيسية
+      <nav dir="rtl" className="border-b border-navy-900/[0.06] bg-water" aria-label="breadcrumb">
+        <div className="shell flex flex-wrap items-center gap-1.5 py-3 text-[11px] text-muted/75">
+          <Link href="/" className="flex items-center gap-1.5 transition hover:text-primary-700">
+            <Home className="h-3.5 w-3.5" /> الرئيسية
           </Link>
           {crumbs.map((c, i) => (
             <span key={i} className="flex items-center gap-1.5">
-              <ChevronLeft className="w-3.5 h-3.5 text-gray-300" />
+              <ChevronLeft className="h-3.5 w-3.5 text-navy-900/20" />
               {c.href ? (
-                <Link href={c.href} className="hover:text-primary-600 transition">{c.label}</Link>
+                <Link href={c.href} className="transition hover:text-primary-700">{c.label}</Link>
               ) : (
-                <span className="text-gray-800 font-medium">{c.label}</span>
+                <span className="font-semibold text-navy-900/70">{c.label}</span>
               )}
             </span>
           ))}

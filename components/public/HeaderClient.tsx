@@ -2,148 +2,244 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCartStore } from '@/store/cartStore';
-import { Menu, X, ShoppingCart, Search } from 'lucide-react';
+import { ArrowUpLeft, Menu, Phone, Search, ShoppingCart, X } from 'lucide-react';
 import { clsx } from 'clsx';
+import { PHONE_DISPLAY, whatsappLink } from '@/lib/site-config';
+import { WaveMark, WhatsAppIcon } from './icons';
 
-export default function HeaderClient({ links }: { links: { href: string; label: string }[] }) {
+type Props = {
+  links: { href: string; label: string }[];
+  siteName: string;
+  logoUrl: string | null;
+  phone: string;
+  announcement: string | null;
+};
+
+export default function HeaderClient({ links, siteName, logoUrl, phone, announcement }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [scrolled, setScrolled] = useState(false);
   const totalItems = useCartStore((s) => s.totalItems());
   const pathname = usePathname();
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
 
+  const isHome = pathname === '/';
+  const solid = !isHome || scrolled || mobileOpen;
+  const displayPhone = phone || PHONE_DISPLAY;
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
+
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen]);
+
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
       setSearchOpen(false);
+      setMobileOpen(false);
       setSearchQuery('');
     }
   };
 
-  return (
-    <>
-      {/* Desktop nav */}
-      <nav className="hidden lg:flex gap-1 items-center flex-1 justify-center">
-        {links.map((l) => {
-          const active = pathname === l.href;
-          return (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={clsx(
-                'relative px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                active
-                  ? 'text-primary-700'
-                  : 'text-gray-600 hover:text-primary-600'
-              )}
-            >
-              {l.label}
-              <span
-                className={clsx(
-                  'absolute bottom-0.5 right-3 left-3 h-0.5 rounded-full bg-primary-500 transition-transform duration-300 origin-center',
-                  active ? 'scale-x-100' : 'scale-x-0'
-                )}
-              />
-            </Link>
-          );
-        })}
-      </nav>
+  const iconButton =
+    'relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/80 transition hover:bg-white/[0.14] hover:text-white';
 
-      <div className="flex items-center gap-1.5">
-        {/* بحث */}
-        {searchOpen ? (
-          <form onSubmit={handleSearch} className="flex items-center gap-1">
+  return (
+    <header
+      dir="rtl"
+      className={clsx(
+        'relative z-50 transition-[background-color,box-shadow,border-color] duration-500',
+        isHome ? 'fixed inset-x-0 top-0' : 'sticky top-0',
+        solid
+          ? 'border-b border-white/10 bg-navy-950/95 shadow-[0_18px_50px_-30px_rgba(3,26,41,.8)] backdrop-blur-xl'
+          : 'border-b border-transparent bg-transparent'
+      )}
+    >
+      {announcement && (
+        <div className="bg-primary-500 px-4 py-1.5 text-center text-[11px] font-semibold text-navy-950">
+          {announcement}
+        </div>
+      )}
+
+      <div className="shell flex h-[78px] items-center justify-between gap-3">
+        <Link href="/" className="group flex flex-shrink-0 items-center gap-2.5" aria-label={siteName}>
+          {logoUrl ? (
+            <span className="relative h-11 w-11 overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-1">
+              <Image src={logoUrl} alt={siteName} fill sizes="44px" className="object-contain" />
+            </span>
+          ) : (
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary-400/30 bg-primary-500/15 text-primary-300 transition group-hover:bg-primary-500/25">
+              <WaveMark className="h-8 w-8" />
+            </span>
+          )}
+          <span className="hidden flex-col leading-none sm:flex">
+            <span className="font-display text-lg font-bold text-white">{siteName}</span>
+            <span className="mt-1 text-[9px] font-medium tracking-[0.2em] text-primary-300/80">WATER SYSTEMS</span>
+          </span>
+        </Link>
+
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="التنقل الرئيسي">
+          {links.slice(0, 8).map((l) => {
+            const active = pathname === l.href || (l.href !== '/' && pathname.startsWith(`${l.href}/`));
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={clsx(
+                  'relative rounded-full px-3 py-2 text-[13px] font-medium transition-colors',
+                  active ? 'text-primary-300' : 'text-white/70 hover:text-white'
+                )}
+              >
+                {l.label}
+                <span
+                  className={clsx(
+                    'absolute inset-x-3 -bottom-0.5 h-px origin-center rounded-full bg-primary-400 transition-transform duration-300',
+                    active ? 'scale-x-100' : 'scale-x-0'
+                  )}
+                />
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-1.5">
+          <Link href="/quote" className="btn btn-primary !hidden !min-h-10 !px-4 !text-xs md:!inline-flex">
+            اطلب عرض سعر
+            <ArrowUpLeft className="h-3.5 w-3.5" />
+          </Link>
+
+          <a
+            href={`tel:${displayPhone.replace(/\s/g, '')}`}
+            className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/[0.12] hover:text-white xl:flex"
+          >
+            <Phone className="h-3.5 w-3.5 text-primary-300" />
+            <span dir="ltr">{displayPhone}</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            className={iconButton}
+            aria-label="بحث"
+            aria-expanded={searchOpen}
+          >
+            <Search className="h-[18px] w-[18px]" />
+          </button>
+
+          <Link href="/checkout" aria-label="سلة المشتريات" className={iconButton}>
+            <ShoppingCart className="h-[18px] w-[18px]" />
+            {totalItems > 0 && (
+              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-[9px] font-bold text-navy-950">
+                {totalItems > 9 ? '9+' : totalItems}
+              </span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            className={clsx(iconButton, 'lg:hidden')}
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {searchOpen && (
+        <div className="absolute inset-x-0 top-full border-t border-white/10 bg-navy-950/98 p-4 shadow-2xl backdrop-blur-xl">
+          <form onSubmit={handleSearch} className="shell flex items-center gap-2">
             <input
               ref={searchRef}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث..."
-              className="border border-gray-200 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500 w-40 bg-white/80"
+              placeholder="ابحث في الموقع..."
+              className="field !border-white/10 !bg-white/10 !text-white placeholder:!text-white/40"
             />
-            <button type="button" onClick={() => setSearchOpen(false)} className="text-gray-400 hover:text-gray-600 p-1">
-              <X className="w-4 h-4" />
+            <button type="submit" className="btn btn-primary !min-h-11 !px-5">
+              بحث
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(false)}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-white/60 transition hover:text-white"
+              aria-label="إغلاق البحث"
+            >
+              <X className="h-4 w-4" />
             </button>
           </form>
-        ) : (
-          <button onClick={() => setSearchOpen(true)} className="text-gray-500 hover:text-primary-600 transition p-3 rounded-xl hover:bg-primary-50" aria-label="بحث">
-            <Search className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* سلة التسوق */}
-        <Link href="/checkout" aria-label="سلة المشتريات" className="relative p-3 rounded-xl hover:bg-primary-50 transition">
-          <ShoppingCart className="w-5 h-5 text-gray-600" />
-          {totalItems > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 bg-primary-600 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center shadow">
-              {totalItems > 9 ? '9+' : totalItems}
-            </span>
-          )}
-        </Link>
-
-        {/* تتبع الطلبات */}
-        <Link href="/track" className="hidden md:block text-sm text-gray-500 hover:text-primary-600 transition px-2.5 py-1.5 rounded-xl hover:bg-primary-50">
-          تتبع طلبي
-        </Link>
-
-        {/* زر القائمة للموبايل */}
-        <button
-          className="lg:hidden p-3 rounded-xl hover:bg-primary-50 text-gray-600 transition"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="القائمة"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-      </div>
-
-      {/* Mobile menu */}
-      {mobileOpen && (
-        <div className="lg:hidden absolute top-full inset-x-0 bg-white/95 backdrop-blur-xl border-t border-gray-100 shadow-2xl z-40 animate-fade-in max-h-[80vh] overflow-y-auto">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/60">
-            <form onSubmit={(e) => { handleSearch(e); setMobileOpen(false); }} className="flex gap-2">
-              <input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ابحث في الموقع..."
-                className="flex-1 border border-gray-200 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
-              />
-              <button type="submit" className="bg-primary-600 text-white px-4 py-3 rounded-xl hover:bg-primary-700 transition">
-                <Search className="w-4 h-4" />
-              </button>
-            </form>
-          </div>
-          <nav className="flex flex-col py-2">
-            {links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setMobileOpen(false)}
-                className={clsx(
-                  'px-5 py-3 text-sm font-medium transition flex items-center justify-between border-r-[3px]',
-                  pathname === l.href
-                    ? 'text-primary-700 bg-primary-50 border-primary-500'
-                    : 'text-gray-700 hover:bg-gray-50 border-transparent'
-                )}
-              >
-                {l.label}
-                {pathname === l.href && <span className="text-primary-500 text-lg leading-none">•</span>}
-              </Link>
-            ))}
-            <Link href="/track" onClick={() => setMobileOpen(false)} className="px-5 py-3 text-sm text-primary-600 font-semibold border-t border-gray-100 mt-1">
-              تتبع طلبي
-            </Link>
-          </nav>
         </div>
       )}
-    </>
+
+      {mobileOpen && (
+        <div className="absolute inset-x-0 top-full max-h-[calc(100svh-78px)] overflow-y-auto border-t border-white/10 bg-navy-950/98 shadow-2xl backdrop-blur-xl lg:hidden">
+          <nav className="shell flex flex-col py-4" aria-label="قائمة الموبايل">
+            {links.map((l, i) => {
+              const active = pathname === l.href;
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={clsx(
+                    'flex items-center justify-between border-b border-white/[0.06] py-3.5 text-sm transition',
+                    active ? 'text-primary-300' : 'text-white/75 hover:text-white'
+                  )}
+                >
+                  <span>{l.label}</span>
+                  <span className="font-mono text-[10px] tracking-widest text-white/30">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="shell grid gap-2 border-t border-white/10 py-4 sm:grid-cols-2">
+            <Link href="/quote" onClick={() => setMobileOpen(false)} className="btn btn-primary w-full">
+              اطلب عرض سعر
+              <ArrowUpLeft className="h-4 w-4" />
+            </Link>
+            <a href={whatsappLink('مرحباً، أرغب في الاستفسار عن خدمات أكوا فيجن')} target="_blank" rel="noopener noreferrer" className="btn btn-outline-light w-full">
+              <WhatsAppIcon className="h-4 w-4" />
+              واتساب
+            </a>
+            <a href={`tel:${displayPhone.replace(/\s/g, '')}`} className="flex items-center justify-center gap-2 py-3 text-sm font-semibold text-white/65 sm:col-span-2">
+              <Phone className="h-4 w-4 text-primary-300" />
+              <span dir="ltr">{displayPhone}</span>
+            </a>
+            <Link href="/track" onClick={() => setMobileOpen(false)} className="py-2 text-center text-xs text-white/45 hover:text-white sm:col-span-2">
+              تتبع طلبي
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
   );
 }

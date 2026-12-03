@@ -2,13 +2,11 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from 'sonner';
-import ThemeInjector from '@/components/public/ThemeInjector';
-import GlobalBackground from '@/components/public/GlobalBackground';
 import PageTransition from '@/components/public/PageTransition';
 import JsonLd from '@/components/public/JsonLd';
 import SwRegister from '@/components/public/SwRegister';
 import AnalyticsScripts from '@/components/public/AnalyticsScripts';
-import { getPublicSiteSettings, getActiveTheme, getPageBackgroundByKey } from '@/lib/actions/public-data';
+import { getPublicSiteSettings, getPageBackgroundByKey } from '@/lib/actions/public-data';
 import { resolveSiteUrl } from '@/lib/site-url';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -69,27 +67,14 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-// الخطوط المطلوبة حسب الثيم — لا نحمّل 3 خطوط ثقيلة كل مرة
-function buildFontUrl(fontFamily: string): string {
-  const weights = '300;400;500;600;700;800';
-  const cairo = `Cairo:wght@${weights}`;
-  if (fontFamily && fontFamily !== 'Cairo') {
-    return `https://fonts.googleapis.com/css2?family=${cairo}&family=${fontFamily}:wght@300;400;500;700&display=swap`;
-  }
-  return `https://fonts.googleapis.com/css2?family=${cairo}&display=swap`;
-}
+const FONT_URL =
+  'https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap';
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  let fontFamily = 'Cairo';
   let siteName = 'أكوا فيجن';
   let siteDescription = '';
   let siteUrl = resolveSiteUrl();
   let settings: Record<string, string | null> = {};
-  try {
-    const theme = await getActiveTheme();
-    if (theme?.font_family) fontFamily = theme.font_family;
-  } catch {}
-
   try {
     const s = await getPublicSiteSettings();
     settings = s;
@@ -97,8 +82,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     siteDescription = s.site_description || siteDescription;
     siteUrl = resolveSiteUrl(s.site_url);
   } catch {}
-
-  const fontUrl = buildFontUrl(fontFamily);
 
   const organizationLd = {
     '@context': 'https://schema.org',
@@ -126,13 +109,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="google-site-verification" content="iT_uaGzQ0CXsmwK9BOG30RXbe4M6xNpOH_lJnBpnoR8" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href={fontUrl} rel="stylesheet" />
+        <link href={FONT_URL} rel="stylesheet" />
         <JsonLd data={organizationLd} />
         <JsonLd data={webSiteLd} />
       </head>
-      <body style={{ fontFamily: `'${fontFamily}', sans-serif`, margin: 0 }}>
-        <ThemeInjector />
-        <GlobalBackground />
+      <body className="min-h-screen bg-water font-sans text-ink antialiased">
         <AnalyticsScripts settings={settings} />
         <PageTransition>{children}</PageTransition>
         <Toaster richColors position="top-center" />

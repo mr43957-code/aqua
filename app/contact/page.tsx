@@ -6,7 +6,9 @@ import PageHero from '@/components/public/PageHero';
 import ContactForm from './ContactForm';
 import JsonLd from '@/components/public/JsonLd';
 import { getContactPageData } from '@/lib/actions/public-data';
-import { Phone, Mail, MapPin, Clock, MessageCircle } from 'lucide-react';
+import { PHONE_DISPLAY, whatsappLink } from '@/lib/site-config';
+import { WhatsAppIcon } from '@/components/public/icons';
+import { Phone, Mail, MapPin, Clock } from 'lucide-react';
 
 export const metadata: Metadata = { alternates: { canonical: '/contact' }, title: 'اتصل بنا', description: 'تواصل مع أكوا فيجن لاستفساراتك — هاتف، واتساب، بريد إلكتروني، ونموذج رسالة، ونحن نرد سريعاً.' };
 
@@ -16,13 +18,15 @@ export default async function ContactPage() {
     settings = await getContactPageData();
   } catch {}
 
+  const phone = settings.contact_phone || PHONE_DISPLAY;
+
   const contactLd = {
     '@context': 'https://schema.org',
     '@type': 'ContactPage',
     name: 'اتصل بنا',
     mainEntity: {
       '@type': 'Organization',
-      telephone: settings.contact_phone || settings.contact_phone_2 || undefined,
+      telephone: phone,
       email: settings.contact_email || undefined,
     },
   };
@@ -39,7 +43,7 @@ export default async function ContactPage() {
           <div className="lg:col-span-2 space-y-5">
             <h2 className="text-xl font-bold text-gray-900">معلومات التواصل</h2>
             {[
-              { icon: Phone, label: 'الهاتف', value: settings.contact_phone, href: `tel:${settings.contact_phone}` },
+              { icon: Phone, label: 'الهاتف', value: phone, href: `tel:${phone.replace(/\s/g, '')}` },
               { icon: Phone, label: 'هاتف 2', value: settings.contact_phone_2, href: `tel:${settings.contact_phone_2}` },
               { icon: Mail, label: 'البريد الإلكتروني', value: settings.contact_email, href: `mailto:${settings.contact_email}` },
               { icon: MapPin, label: 'العنوان', value: settings.contact_address, href: undefined },
@@ -60,16 +64,20 @@ export default async function ContactPage() {
               </div>
             ))}
 
-            {settings.contact_whatsapp && (
-              <a href={`https://wa.me/${settings.contact_whatsapp}`} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-3 bg-green-700 hover:bg-green-800 text-white rounded-xl p-4 transition mt-4">
-                <MessageCircle className="w-6 h-6" />
-                <div>
-                  <p className="font-bold text-sm">تحدث معنا على واتساب</p>
-                  <p className="text-green-100 text-xs">رد سريع في نفس اليوم</p>
-                </div>
-              </a>
-            )}
+            <a
+              href={whatsappLink('مرحباً، أرغب في التواصل مع أكوا فيجن')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 flex items-center gap-3 rounded-2xl bg-primary-600 p-4 text-white transition hover:bg-primary-700"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+                <WhatsAppIcon className="h-6 w-6" />
+              </span>
+              <div>
+                <p className="text-sm font-bold">تحدث معنا على واتساب</p>
+                <p className="mt-0.5 text-xs text-white/70">رد سريع في نفس اليوم</p>
+              </div>
+            </a>
           </div>
 
           {/* نموذج التواصل */}
