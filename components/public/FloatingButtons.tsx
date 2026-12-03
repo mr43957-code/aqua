@@ -1,24 +1,25 @@
 // components/public/FloatingButtons.tsx
-// مجموعة الأيقونات العائمة: الشات المباشر + واتساب + الهاتف + العودة للأعلى
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Phone, MessageCircle, ArrowUp, X } from 'lucide-react';
+import { ArrowUp, MessageCircle, Phone, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import LiveChatWidget from './LiveChatWidget';
+import { WhatsAppIcon } from './icons';
+import { PHONE_DISPLAY, whatsappLink } from '@/lib/site-config';
 
 interface Props {
   whatsapp?: string | null;
   phone?: string | null;
 }
 
-export default function FloatingButtons({ whatsapp, phone }: Props) {
+export default function FloatingButtons({ phone }: Props) {
   const [showTop, setShowTop] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 400);
+    const onScroll = () => setShowTop(window.scrollY > 500);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -28,79 +29,58 @@ export default function FloatingButtons({ whatsapp, phone }: Props) {
   const handleUnread = useCallback((count: number) => setUnread(count), []);
 
   const iconButton =
-    'w-12 h-12 rounded-full text-white flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
+    'flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition-all duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2';
 
   return (
     <>
-      <div className="fixed bottom-6 left-4 z-[60] flex flex-col items-center gap-2.5" dir="rtl">
-        {/* الشات المباشر */}
+      <div className="fixed bottom-5 left-4 z-[60] flex flex-col items-center gap-2.5 sm:bottom-6" dir="rtl">
         <button
           type="button"
           onClick={() => setChatOpen((v) => !v)}
           aria-label={chatOpen ? 'إغلاق المحادثة المباشرة' : 'فتح المحادثة المباشرة'}
           aria-expanded={chatOpen}
-          title={chatOpen ? 'إغلاق المحادثة' : 'المحادثة المباشرة'}
-          className={clsx(
-            iconButton,
-            'relative focus-visible:ring-primary-600',
-            chatOpen ? 'bg-primary-700' : 'bg-primary-600 hover:bg-primary-700'
-          )}
+          className={clsx(iconButton, 'relative bg-navy-900 hover:bg-navy-950')}
         >
-          {chatOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
+          {chatOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
           {!chatOpen && unread > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow ring-2 ring-white">
+            <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-[9px] font-bold text-navy-950 ring-2 ring-water">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
         </button>
 
-        {/* واتساب */}
-        {whatsapp && (
-          <a
-            href={`https://wa.me/${whatsapp.replace(/\D/g, '')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="تواصل عبر واتساب"
-            title="واتساب"
-            className={clsx(iconButton, 'bg-green-600 hover:bg-green-700 focus-visible:ring-green-600')}
-          >
-            <MessageCircle className="w-5 h-5" />
-          </a>
-        )}
+        <a
+          href={whatsappLink('مرحباً، أرغب في الاستفسار عن خدمات أكوا فيجن')}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="تواصل عبر واتساب"
+          className={clsx(iconButton, 'relative bg-[#25D366] hover:bg-[#1fb958]')}
+        >
+          <WhatsAppIcon className="h-6 w-6" />
+          <span className="absolute inset-0 -z-10 animate-fab-pulse rounded-full" />
+        </a>
 
-        {/* الهاتف */}
-        {phone && (
-          <a
-            href={`tel:${phone}`}
-            aria-label="اتصل بنا"
-            title="اتصل بنا"
-            className={clsx(iconButton, 'bg-teal-600 hover:bg-teal-700 focus-visible:ring-teal-600')}
-          >
-            <Phone className="w-5 h-5" />
-          </a>
-        )}
+        <a
+          href={`tel:${(phone || PHONE_DISPLAY).replace(/\s/g, '')}`}
+          aria-label="اتصل بنا"
+          className={clsx(iconButton, 'bg-primary-500 hover:bg-primary-600')}
+        >
+          <Phone className="h-5 w-5" />
+        </a>
 
-        {/* العودة للأعلى */}
         {showTop && (
           <button
             type="button"
             onClick={scrollToTop}
             aria-label="العودة للأعلى"
-            title="العودة للأعلى"
-            className={clsx(
-              'w-11 h-11 rounded-full bg-gray-800/80 backdrop-blur-sm text-white flex items-center justify-center shadow-lg transition-all duration-200 hover:bg-gray-900 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-800 focus-visible:ring-offset-2'
-            )}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-navy-900/10 bg-white/90 text-navy-900 shadow-lg backdrop-blur transition hover:bg-white"
           >
-            <ArrowUp className="w-5 h-5" />
+            <ArrowUp className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      <LiveChatWidget
-        open={chatOpen}
-        onClose={() => setChatOpen(false)}
-        onUnreadChange={handleUnread}
-      />
+      <LiveChatWidget open={chatOpen} onClose={() => setChatOpen(false)} onUnreadChange={handleUnread} />
     </>
   );
 }

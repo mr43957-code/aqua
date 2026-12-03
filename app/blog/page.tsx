@@ -58,7 +58,7 @@ export default async function BlogPage({ searchParams }: { searchParams: { categ
             className="group flex flex-col lg:flex-row gap-6 bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 hover:shadow-lg transition mb-8">
             {articles[0].cover_image_url && (
               <div className="relative lg:w-80 h-56 lg:h-auto flex-shrink-0 overflow-hidden">
-                <Image src={articles[0].cover_image_url} alt={articles[0].title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
+                <Image src={articles[0].cover_image_url} alt={articles[0].title} fill sizes="(max-width: 1024px) 100vw, 320px" className="object-cover group-hover:scale-105 transition-transform duration-500" />
               </div>
             )}
             <div className="p-6 flex flex-col justify-center">
@@ -85,7 +85,7 @@ export default async function BlogPage({ searchParams }: { searchParams: { categ
               className="group bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 hover:shadow-md transition">
               {a.cover_image_url && (
                 <div className="relative h-44 overflow-hidden">
-                  <Image src={a.cover_image_url} alt={a.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
+                  <Image src={a.cover_image_url} alt={a.title} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
                 </div>
               )}
               <div className="p-5">

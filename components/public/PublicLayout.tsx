@@ -7,11 +7,9 @@ import { getPublicSiteSettings } from '@/lib/actions/public-data';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   let phone = '';
-  let whatsapp = '';
   try {
     const settings = await getPublicSiteSettings();
-    phone     = settings.contact_phone     ?? '';
-    whatsapp  = settings.contact_whatsapp  ?? '';
+    phone = settings.contact_phone ?? '';
   } catch {}
 
   return (
@@ -19,7 +17,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <Header />
       <main dir="rtl" className="flex-1">{children}</main>
       <Footer />
-      <FloatingButtons phone={phone} whatsapp={whatsapp} />
+      <FloatingButtons phone={phone} />
     </div>
   );
 }

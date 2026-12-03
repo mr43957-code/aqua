@@ -97,18 +97,19 @@ export const getActiveTheme = unstable_cache(
 // ─── بيانات الصفحة الرئيسية (10 استعلامات → كاش واحد) ──────────
 async function fetchHomePageData() {
   const supabase = createPublicClient();
-  const [heroR, bottomR, servicesR, projectsR, statsR, testimonialsR, productsR, partnersR, settingsR, faqsR] =
+  const [heroR, bottomR, servicesR, projectsR, statsR, testimonialsR, productsR, partnersR, settingsR, faqsR, mediaR] =
     await Promise.allSettled([
       supabase.from('sliders').select('*, slider_items(*)').eq('position', 'home_hero').eq('is_active', true).single(),
       supabase.from('sliders').select('*, slider_items(*)').eq('position', 'home_bottom').eq('is_active', true).single(),
       supabase.from('services').select('id,title,slug,description,cover_image_url').eq('is_published', true).order('sort_order').limit(6),
-      supabase.from('projects').select('id,title,slug,location,cover_image_url').eq('is_published', true).order('created_at', { ascending: false }).limit(3),
+      supabase.from('projects').select('id,title,slug,location,cover_image_url,gallery,tags').eq('is_published', true).order('created_at', { ascending: false }).limit(6),
       supabase.from('stats').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('testimonials').select('*').eq('is_published', true).order('sort_order').limit(6),
-      supabase.from('products').select('id,name,slug,image_url,price,sale_price,currency').eq('is_published', true).eq('is_featured', true).limit(4),
+      supabase.from('products').select('id,name,slug,image_url,price,sale_price,currency,category:product_categories(name)').eq('is_published', true).eq('is_featured', true).limit(4),
       supabase.from('partners').select('*').eq('is_active', true).order('sort_order').limit(30),
-      supabase.from('site_settings').select('key,value').in('key', ['site_name', 'site_tagline', 'site_description', 'site_url', 'contact_phone', 'contact_whatsapp', 'contact_address']),
+      supabase.from('site_settings').select('key,value').in('key', ['site_name', 'site_tagline', 'site_description', 'site_url', 'contact_phone', 'contact_address', 'footer_about_text']),
       supabase.from('faqs').select('id,question,answer').eq('is_published', true).order('sort_order').limit(6),
+      supabase.from('media').select('file_url,alt_text,caption').eq('file_type', 'image').order('created_at', { ascending: false }).limit(8),
     ]);
 
   return {
@@ -122,6 +123,7 @@ async function fetchHomePageData() {
     partners:      partnersR.status === 'fulfilled'      ? ((partnersR as PromiseFulfilledResult<any>).value.data ?? []) : [],
     settingsArr:   settingsR.status === 'fulfilled'      ? ((settingsR as PromiseFulfilledResult<any>).value.data ?? []) : [],
     faqs:          faqsR.status === 'fulfilled'           ? ((faqsR as PromiseFulfilledResult<any>).value.data ?? []) : [],
+    media:         mediaR.status === 'fulfilled'          ? ((mediaR as PromiseFulfilledResult<any>).value.data ?? []) : [],
   };
 }
 export const getHomePageData = unstable_cache(
@@ -266,6 +268,22 @@ async function fetchAboutPageData() {
 export const getAboutPageData = unstable_cache(
   fetchAboutPageData,
   ['public-about'],
+  { revalidate: REVALIDATE, tags: TAGS }
+);
+
+async function fetchAboutStats() {
+  const supabase = createPublicClient();
+  const { data } = await supabase
+    .from('stats')
+    .select('id,label,value,suffix')
+    .eq('is_active', true)
+    .order('sort_order')
+    .limit(4);
+  return data ?? [];
+}
+export const getAboutStats = unstable_cache(
+  fetchAboutStats,
+  ['public-about-stats'],
   { revalidate: REVALIDATE, tags: TAGS }
 );
 

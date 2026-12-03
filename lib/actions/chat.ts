@@ -28,18 +28,9 @@ function isMissingTable(error: DbError): boolean {
 
 function friendlyDbError(error: DbError): string {
   if (isMissingTable(error)) {
-    let host = 'غير معروف';
-    try {
-      host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').host || host;
-    } catch {
-      /* تجاهل */
-    }
-    return `جداول الشات غير موجودة بعد في مشروع Supabase المتصل (${host}). نفّذ ملف supabase/migrations/0007_chat.sql في نفس المشروع من SQL Editor.`;
+    return 'جداول الشات غير مفعّلة حالياً. يرجى التواصل مع الدعم الفني أو المحاولة لاحقاً.';
   }
-  // مؤقت للتشخيص: نعرض كود الخطأ الحقيقي
-  const code = error?.code ?? 'UNKNOWN';
-  const raw = (error?.message ?? '').trim().slice(0, 180);
-  return `تعذّر إتمام العملية [${code}]${raw ? ` — ${raw}` : ''}`;
+  return 'تعذّر إتمام العملية. حاول مرة أخرى.';
 }
 
 function normalizeVisitorId(value: unknown): string | null {

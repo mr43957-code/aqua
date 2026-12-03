@@ -6,11 +6,15 @@ import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
-import { StatusBadge } from '@/components/ui/Badge';
 import JsonLd from '@/components/public/JsonLd';
-import { MapPin, FolderOpen } from 'lucide-react';
+import EmptyState from '@/components/public/EmptyState';
+import { ArrowUpLeft, FolderOpen, MapPin, Waves } from 'lucide-react';
 
-export const metadata: Metadata = { alternates: { canonical: '/projects' }, title: 'مشاريعنا', description: 'تصفح أحدث مشاريع أكوا فيجن في إنشاء وتجهيز حمامات السباحة وشبكات المياه للفلل والمنتجعات والمنشآت التجارية.' };
+export const metadata: Metadata = {
+  alternates: { canonical: '/projects' },
+  title: 'مشاريعنا',
+  description: 'تصفح أحدث مشاريع أكوا فيجن في إنشاء وتجهيز حمامات السباحة وشبكات المياه للفلل والمنتجعات والمنشآت التجارية.',
+};
 
 export default async function ProjectsPage({ searchParams }: { searchParams: { service?: string } }) {
   let projects: any[] = [];
@@ -25,11 +29,11 @@ export default async function ProjectsPage({ searchParams }: { searchParams: { s
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'معرض مشاريعنا',
-    itemListElement: projects.map((p, i) => ({
+    itemListElement: projects.map((project, index) => ({
       '@type': 'ListItem',
-      position: i + 1,
-      name: p.title,
-      url: `/projects/${p.slug}`,
+      position: index + 1,
+      name: project.title,
+      url: `/projects/${project.slug}`,
     })),
   };
 
@@ -37,51 +41,101 @@ export default async function ProjectsPage({ searchParams }: { searchParams: { s
     <PublicLayout>
       <JsonLd data={jsonLd} />
       <Breadcrumbs crumbs={[{ label: 'المشاريع' }]} />
-      <PageHero title="معرض مشاريعنا" subtitle={`${projects.length}+ مشروع منجز بكل احترافية`} pageKey="projects" />
+      <PageHero
+        title="معرض مشاريعنا"
+        subtitle={projects.length ? `${projects.length} مشروع منشور من أعمالنا` : 'نستعد لمشاركة أعمالنا القادمة'}
+        pageKey="projects"
+      />
 
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        {services.length > 1 && (
-          <div className="flex flex-wrap gap-2 mb-8">
-            <Link href="/projects" className={`px-4 py-1.5 rounded-full text-sm font-medium ${!searchParams.service ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600'}`}>الكل</Link>
-            {services.map((s) => (
-              <Link key={s.id} href={`/projects?service=${s.id}`}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium ${searchParams.service === s.id ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
-                {s.title}
+      <section className="section-pad-sm bg-water">
+        <div className="shell">
+          {services.length > 1 && (
+            <div className="mb-10 flex flex-wrap gap-2">
+              <Link
+                href="/projects"
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  !searchParams.service
+                    ? 'bg-navy-900 text-white'
+                    : 'border border-navy-900/10 bg-white text-navy-900/65 hover:border-primary-300 hover:text-primary-700'
+                }`}
+              >
+                الكل
               </Link>
-            ))}
-          </div>
-        )}
+              {services.map((service) => (
+                <Link
+                  key={service.id}
+                  href={`/projects?service=${service.id}`}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                    searchParams.service === service.id
+                      ? 'bg-navy-900 text-white'
+                      : 'border border-navy-900/10 bg-white text-navy-900/65 hover:border-primary-300 hover:text-primary-700'
+                  }`}
+                >
+                  {service.title}
+                </Link>
+              ))}
+            </div>
+          )}
 
-        <h2 className="sr-only">مشاريعنا</h2>
+          <h2 className="sr-only">مشاريعنا</h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {projects.map((p) => (
-            <Link key={p.id} href={`/projects/${p.slug}`}
-              className="group block rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 bg-white border border-gray-100">
-              <div className="relative h-60 bg-gray-100 overflow-hidden">
-                {p.cover_image_url ? (
-                  <Image src={p.cover_image_url} alt={p.title} fill className="object-cover group-hover:scale-110 transition-transform duration-500" unoptimized />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-primary-50">
-                    <FolderOpen className="w-12 h-12 text-primary-200" />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                <div className="absolute top-3 left-3"><StatusBadge status={p.status} /></div>
-                <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <h3 className="font-bold text-white text-lg leading-tight">{p.title}</h3>
-                  {p.location && (
-                    <p className="text-white/70 text-sm flex items-center gap-1 mt-1">
-                      <MapPin className="w-3.5 h-3.5" /> {p.location}
-                    </p>
+          {projects.length > 0 ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {projects.map((project) => (
+                <Link
+                  key={project.id}
+                  href={`/projects/${project.slug}`}
+                  className="group relative block min-h-[330px] overflow-hidden rounded-[1.6rem] bg-navy-900 shadow-soft"
+                >
+                  {project.cover_image_url ? (
+                    <Image
+                      src={project.cover_image_url}
+                      alt={project.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition duration-[1100ms] ease-out group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-[linear-gradient(145deg,#0d6570,#06283d_55%,#041b2a)]">
+                      <div className="absolute inset-0 flex items-center justify-center text-white/10">
+                        <Waves className="h-20 w-20" />
+                      </div>
+                    </div>
                   )}
-                </div>
-              </div>
-            </Link>
-          ))}
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/10 to-transparent" />
+                  {project.tags?.[0] && (
+                    <span className="absolute right-4 top-4 rounded-full border border-white/20 bg-navy-950/25 px-3 py-1.5 text-[10px] font-semibold text-white/85 backdrop-blur-md">
+                      {project.tags[0]}
+                    </span>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5">
+                    <div>
+                      <h3 className="font-display text-xl font-bold leading-tight text-white">{project.title}</h3>
+                      {project.location && (
+                        <p className="mt-2 flex items-center gap-1.5 text-xs text-white/60">
+                          <MapPin className="h-3.5 w-3.5 text-primary-300" />
+                          {project.location}
+                        </p>
+                      )}
+                    </div>
+                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition group-hover:border-primary-400 group-hover:bg-primary-500">
+                      <ArrowUpLeft className="h-4 w-4" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={FolderOpen}
+              title="مساحة المشاريع جاهزة"
+              description="سيظهر هنا أحدث المشاريع فور نشرها. في هذه الأثناء يمكننا مساعدتك في تصور مشروعك القادم."
+              actionLabel="تحدث معنا عن مشروعك"
+              actionHref="/quote"
+            />
+          )}
         </div>
-        {!projects.length && <p className="text-center text-gray-400 py-10">لا توجد مشاريع منشورة.</p>}
-      </div>
+      </section>
     </PublicLayout>
   );
 }

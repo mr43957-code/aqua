@@ -42,7 +42,7 @@ export default async function ServicesPage() {
               className="group bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 hover:border-primary-200 hover:-translate-y-1">
               <div className="relative h-52 bg-primary-50 overflow-hidden">
                 {s.cover_image_url ? (
-                  <Image src={s.cover_image_url} alt={s.title} fill className="object-cover group-hover:scale-110 transition-transform duration-500" unoptimized />
+                  <Image src={s.cover_image_url} alt={s.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover group-hover:scale-110 transition-transform duration-500" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <Wrench className="w-16 h-16 text-primary-200" />

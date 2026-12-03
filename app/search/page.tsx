@@ -62,7 +62,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
                   className="flex gap-3 bg-white rounded-xl border border-gray-100 p-4 hover:shadow-md transition">
                   {s.cover_image_url && (
                     <div className="relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                      <Image src={s.cover_image_url} alt={s.title} fill className="object-cover" unoptimized />
+                      <Image src={s.cover_image_url} alt={s.title} fill sizes="64px" className="object-cover" />
                     </div>
                   )}
                   <div><p className="font-semibold text-gray-900 text-sm">{s.title}</p><p className="text-xs text-gray-500 line-clamp-2 mt-0.5">{s.description}</p></div>
@@ -83,7 +83,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
                   className="bg-white rounded-xl border border-gray-100 p-3 hover:shadow-md transition">
                   {p.image_url && (
                     <div className="relative h-28 rounded-lg overflow-hidden mb-2">
-                      <Image src={p.image_url} alt={p.name} fill className="object-cover" unoptimized />
+                      <Image src={p.image_url} alt={p.name} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
                     </div>
                   )}
                   <p className="font-semibold text-sm truncate">{p.name}</p>
@@ -105,7 +105,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
                   className="flex gap-3 bg-white rounded-xl border border-gray-100 p-4 hover:shadow-md transition">
                   {p.cover_image_url && (
                     <div className="relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                      <Image src={p.cover_image_url} alt={p.title} fill className="object-cover" unoptimized />
+                      <Image src={p.cover_image_url} alt={p.title} fill sizes="64px" className="object-cover" />
                     </div>
                   )}
                   <div><p className="font-semibold text-sm">{p.title}</p><p className="text-xs text-gray-400">{p.location}</p></div>
@@ -126,7 +126,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
                   className="flex gap-3 bg-white rounded-xl border border-gray-100 p-4 hover:shadow-md transition">
                   {a.cover_image_url && (
                     <div className="relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                      <Image src={a.cover_image_url} alt={a.title} fill className="object-cover" unoptimized />
+                      <Image src={a.cover_image_url} alt={a.title} fill sizes="64px" className="object-cover" />
                     </div>
                   )}
                   <div><p className="font-semibold text-sm">{a.title}</p><p className="text-xs text-gray-500 line-clamp-2 mt-0.5">{a.excerpt}</p></div>
