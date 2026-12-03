@@ -33,7 +33,7 @@ export default function TestimonialsSection({ testimonials }: { testimonials: Te
             <figure key={testimonial.id} className="flex h-full flex-col rounded-[1.6rem] border border-white/70 bg-white/75 p-6 shadow-[0_20px_50px_-40px_rgba(6,40,61,.4)] backdrop-blur-sm">
               <div className="flex items-center justify-between gap-4">
                 <Quote className="h-8 w-8 text-primary-500/35" />
-                <div className="flex gap-0.5" aria-label={`التقييم ${testimonial.rating} من 5`}>
+                <div className="flex gap-0.5" role="img" aria-label={`التقييم ${testimonial.rating} من 5`}>
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star key={i} className={`h-3.5 w-3.5 ${i < testimonial.rating ? 'fill-sand-400 text-sand-400' : 'fill-navy-900/10 text-navy-900/10'}`} />
                   ))}
