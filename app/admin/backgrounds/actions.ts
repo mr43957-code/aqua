@@ -6,7 +6,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
 
 export async function updateBackgroundAction(pageKey: string, formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   const admin = createAdminClient();
@@ -41,7 +41,7 @@ export async function updateBackgroundAction(pageKey: string, formData: FormData
 
   // Immediately reflect on the live site
   revalidatePath('/', 'layout');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
   revalidatePath('/admin/backgrounds');
 }
 

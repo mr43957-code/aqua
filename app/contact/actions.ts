@@ -15,7 +15,7 @@ export async function submitContactAction(_prev: ContactResult, formData: FormDa
     return { success: true };
   }
 
-  const ip = getClientIp();
+  const ip = await getClientIp();
   const limit = checkRateLimit(`contact:${ip}`, 5, 10 * 60 * 1000);
   if (!limit.allowed) {
     return { error: `تم إرسال رسائل كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية` };

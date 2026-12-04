@@ -14,7 +14,7 @@ export async function loginAction(_prev: LoginResult, formData: FormData): Promi
   const password = String(formData.get('password') || '');
   const redirectTo = String(formData.get('redirect') || '/admin/dashboard');
 
-  const ip = getClientIp();
+  const ip = await getClientIp();
   const limit = checkRateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
   if (!limit.allowed) {
     return { error: `محاولات دخول كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية` };
@@ -24,7 +24,7 @@ export async function loginAction(_prev: LoginResult, formData: FormData): Promi
     return { error: 'يرجى إدخال البريد الإلكتروني وكلمة المرور' };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error || !data.user) {
@@ -68,7 +68,7 @@ export async function loginAction(_prev: LoginResult, formData: FormData): Promi
 }
 
 export async function logoutAction() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (user) {
     await logActivity({ userId: user.id, action: 'تسجيل خروج', entityType: 'auth', severity: 'info' });

@@ -6,7 +6,7 @@ import QuotesManagerClient from './QuotesManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminQuotesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: quotes } = await supabase
     .from('quotes')
     .select('*, service:services(title)')

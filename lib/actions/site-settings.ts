@@ -8,7 +8,7 @@ import type { SiteSettings } from '@/types';
 
 // Get all site settings as a flat key->value map
 export async function getSiteSettings(): Promise<SiteSettings> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.from('site_settings').select('key, value');
   if (!data) return {};
   return data.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {} as SiteSettings);
@@ -52,7 +52,7 @@ export async function updateSiteSettings(
 
 // Get active theme
 export async function getActiveTheme() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from('theme_settings')
     .select('*')
@@ -81,7 +81,7 @@ export async function updateTheme(
 
 // Get page background
 export async function getPageBackground(pageKey: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from('page_backgrounds')
     .select('*')

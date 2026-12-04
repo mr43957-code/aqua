@@ -11,24 +11,26 @@ import { MapPin, Calendar, User, ArrowRight } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/Badge';
 import JsonLd from '@/components/public/JsonLd';
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 async function getProject(slug: string) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from('projects').select('*, service:services(title)').eq('slug', slug).single();
     return data;
   } catch { return null; }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = await getProject(params.slug);
+  const { slug } = await params;
+  const p = await getProject(slug);
   if (!p) return {};
   return { title: p.title, description: p.description, openGraph: { images: p.cover_image_url ? [p.cover_image_url] : [] } };
 }
 
 export default async function ProjectDetailPage({ params }: Props) {
-  const project = await getProject(params.slug);
+  const { slug } = await params;
+  const project = await getProject(slug);
   if (!project || !project.is_published) notFound();
 
   try { createAdminClient().from('projects').update({ views_count: (project.views_count ?? 0) + 1 }).eq('id', project.id).then(() => {}); } catch {}

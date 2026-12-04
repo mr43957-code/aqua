@@ -13,20 +13,21 @@ export const metadata: Metadata = { alternates: { canonical: '/products' }, titl
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: { category?: string; brand?: string; q?: string };
+  searchParams: Promise<{ category?: string; brand?: string; q?: string }>;
 }) {
+  const sp = await searchParams;
   let products: any[] = [];
   let categories: any[] = [];
   let brands: any[] = [];
 
   try {
-    const data = await getProductsPageData(searchParams.category, searchParams.brand, searchParams.q);
+    const data = await getProductsPageData(sp.category, sp.brand, sp.q);
     products = data.products;
     categories = data.categories;
     brands = data.brands;
   } catch {}
 
-  const hasFilters = searchParams.category || searchParams.brand || searchParams.q;
+  const hasFilters = sp.category || sp.brand || sp.q;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -56,12 +57,12 @@ export default async function ProductsPage({
                   <div className="mb-5">
                     <h2 className="font-bold text-gray-800 mb-3 text-sm">التصنيفات</h2>
                     <div className="space-y-1">
-                      <a href="/products" className={`block px-3 py-2 rounded-lg text-sm transition ${!searchParams.category ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
+                      <a href="/products" className={`block px-3 py-2 rounded-lg text-sm transition ${!sp.category ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
                         الكل ({products.length})
                       </a>
                       {categories.map((c) => (
                         <a key={c.id} href={`/products?category=${c.id}`}
-                          className={`block px-3 py-2 rounded-lg text-sm transition ${searchParams.category === c.id ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
+                          className={`block px-3 py-2 rounded-lg text-sm transition ${sp.category === c.id ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
                           {c.name}
                         </a>
                       ))}
@@ -74,7 +75,7 @@ export default async function ProductsPage({
                     <div className="space-y-1">
                       {brands.map((b) => (
                         <a key={b.id} href={`/products?brand=${b.id}`}
-                          className={`block px-3 py-2 rounded-lg text-sm transition ${searchParams.brand === b.id ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
+                          className={`block px-3 py-2 rounded-lg text-sm transition ${sp.brand === b.id ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
                           {b.name}
                         </a>
                       ))}
@@ -94,10 +95,10 @@ export default async function ProductsPage({
           <div className="flex-1">
             {/* شريط البحث */}
             <form action="/products" method="GET" className="flex gap-2 mb-6">
-              <input name="q" defaultValue={searchParams.q} placeholder="ابحث في المنتجات..."
+              <input name="q" defaultValue={sp.q} placeholder="ابحث في المنتجات..."
                 className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-              {searchParams.category && <input type="hidden" name="category" value={searchParams.category} />}
-              {searchParams.brand && <input type="hidden" name="brand" value={searchParams.brand} />}
+              {sp.category && <input type="hidden" name="category" value={sp.category} />}
+              {sp.brand && <input type="hidden" name="brand" value={sp.brand} />}
               <button className="bg-primary-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-primary-700 transition">بحث</button>
             </form>
 

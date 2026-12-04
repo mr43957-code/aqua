@@ -1,7 +1,7 @@
 // app/admin/login/page.tsx
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useActionState } from 'react';
 import { loginAction, type LoginResult } from './actions';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
@@ -10,7 +10,7 @@ import { Lock, Mail, Waves } from 'lucide-react';
 const initialState: LoginResult = {};
 
 function LoginForm() {
-  const [state, formAction] = useFormState(loginAction, initialState);
+  const [state, formAction] = useActionState(loginAction, initialState);
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') || '/admin/dashboard';
   const authError = searchParams.get('error');

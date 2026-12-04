@@ -6,7 +6,7 @@ import ContactsManagerClient from './ContactsManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminContactsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: contacts } = await supabase.from('contacts').select('*').order('created_at', { ascending: false });
 
   return (

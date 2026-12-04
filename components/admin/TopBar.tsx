@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Bell, ExternalLink, LogOut } from 'lucide-react';
 
 export default async function TopBar({ title }: { title?: string }) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   const { count: unreadCount } = await supabase

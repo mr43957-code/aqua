@@ -44,13 +44,14 @@ function TabSection({ tab }: { tab: TabKey }) {
   }
 }
 
-export default function SiteManagementPage({
+export default async function SiteManagementPage({
   searchParams,
 }: {
-  searchParams: { tab?: string };
+  searchParams: Promise<{ tab?: string }>;
 }) {
+  const sp = await searchParams;
   const activeTab =
-    TABS.find((tab) => tab.key === searchParams.tab) ?? TABS[0];
+    TABS.find((tab) => tab.key === sp.tab) ?? TABS[0];
 
   return (
     <>

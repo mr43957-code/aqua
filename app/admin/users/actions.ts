@@ -7,7 +7,7 @@ import { logActivity } from '@/lib/utils/logger';
 
 // Only super_admin can manage users (enforced again here, in addition to RLS)
 async function assertSuperAdmin() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('غير مخوّل');
   const { data: profile } = await supabase.from('admin_profiles').select('role').eq('id', user.id).single();

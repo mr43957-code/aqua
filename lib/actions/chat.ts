@@ -3,6 +3,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { checkRateLimit, getClientIp } from '@/lib/utils/rate-limit';
 import type {
   ChatActionResult,
   LiveConversation,
@@ -66,7 +67,7 @@ function previewOf(body: string): string {
 }
 
 async function getAdminSession() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -98,6 +99,15 @@ export async function startVisitorConversation(input: {
   if (!visitorId) return { success: false, error: 'معرّف الزائر غير صالح. أعد تحميل الصفحة.' };
   if (!name) return { success: false, error: 'يرجى كتابة الاسم (حرفان على الأقل).' };
   if (!phone) return { success: false, error: 'يرجى كتابة رقم هاتف صحيح.' };
+
+  const ip = await getClientIp();
+  const limit = checkRateLimit(`chat-start:${ip}`, 5, 10 * 60 * 1000);
+  if (!limit.allowed) {
+    return {
+      success: false,
+      error: `عدد المحادثات الجديدة كبير، حاول بعد ${limit.retryAfterSeconds} ثانية.`,
+    };
+  }
 
   try {
     const admin = createAdminClient();
@@ -166,6 +176,10 @@ export async function getVisitorConversation(
   const visitorId = normalizeVisitorId(visitorIdInput);
   if (!visitorId) return { conversation: null, messages: [] };
 
+  const ip = await getClientIp();
+  const limit = checkRateLimit(`chat-get:${ip}`, 120, 60 * 1000);
+  if (!limit.allowed) return { conversation: null, messages: [] };
+
   try {
     const admin = createAdminClient();
     const { data: conversation, error } = await admin
@@ -215,6 +229,15 @@ export async function sendVisitorMessage(
   const body = normalizeBody(bodyInput);
   if (!visitorId) return { success: false, error: 'معرّف الزائر غير صالح.' };
   if (!body) return { success: false, error: 'اكتب رسالة أولاً.' };
+
+  const ip = await getClientIp();
+  const limit = checkRateLimit(`chat-send:${ip}:${visitorId}`, 30, 60 * 1000);
+  if (!limit.allowed) {
+    return {
+      success: false,
+      error: `أرسلت رسائل كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية.`,
+    };
+  }
 
   try {
     const admin = createAdminClient();
@@ -425,7 +448,7 @@ export async function setLiveConversationStatus(
 
 export async function getLiveChatUnreadCount(): Promise<number> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { count, error } = await supabase
       .from('chat_conversations')
       .select('id', { count: 'exact', head: true })
@@ -441,7 +464,7 @@ export async function getLiveChatUnreadCount(): Promise<number> {
 /** هل جدول محادثات الزوار موجود؟ (لاكتشاف الحاجة لتنفيذ ملف SQL) */
 export async function isLiveChatReady(): Promise<boolean> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { error } = await supabase
       .from('chat_conversations')
       .select('id', { head: true, count: 'exact' })

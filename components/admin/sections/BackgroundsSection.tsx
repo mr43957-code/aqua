@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import BackgroundManagerClient from '@/app/admin/backgrounds/BackgroundManagerClient';
 
 export default async function BackgroundsSection() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: backgrounds } = await supabase
     .from('page_backgrounds')
     .select('*')

@@ -8,12 +8,12 @@ import { getLiveChatUnreadCount } from '@/lib/actions/chat';
 import { getInternalUnreadTotal } from '@/lib/actions/internal-chat';
 
 export default async function AdminRootLayout({ children }: { children: React.ReactNode }) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = headers().get('x-aqua-pathname') || '';
+  const pathname = (await headers()).get('x-aqua-pathname') || '';
   const isLoginPage = pathname === '/admin/login';
   const hasPathname = pathname.length > 0;
 

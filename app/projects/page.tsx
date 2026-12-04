@@ -16,11 +16,12 @@ export const metadata: Metadata = {
   description: 'تصفح أحدث مشاريع أكوا فيجن في إنشاء وتجهيز حمامات السباحة وشبكات المياه للفلل والمنتجعات والمنشآت التجارية.',
 };
 
-export default async function ProjectsPage({ searchParams }: { searchParams: { service?: string } }) {
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
+  const sp = await searchParams;
   let projects: any[] = [];
   let services: any[] = [];
   try {
-    const data = await getProjectsPageData(searchParams.service);
+    const data = await getProjectsPageData(sp.service);
     projects = data.projects;
     services = data.services;
   } catch {}
@@ -54,7 +55,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: { s
               <Link
                 href="/projects"
                 className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                  !searchParams.service
+                  !sp.service
                     ? 'bg-navy-900 text-white'
                     : 'border border-navy-900/10 bg-white text-navy-900/65 hover:border-primary-300 hover:text-primary-700'
                 }`}
@@ -66,7 +67,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: { s
                   key={service.id}
                   href={`/projects?service=${service.id}`}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                    searchParams.service === service.id
+                    sp.service === service.id
                       ? 'bg-navy-900 text-white'
                       : 'border border-navy-900/10 bg-white text-navy-900/65 hover:border-primary-300 hover:text-primary-700'
                   }`}

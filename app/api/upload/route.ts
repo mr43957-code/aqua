@@ -3,40 +3,88 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { logActivity } from '@/lib/utils/logger';
-import path from 'path';
+import { checkRateLimit } from '@/lib/utils/rate-limit';
 
-const ALLOWED_TYPES = [
-  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml',
-  'video/mp4', 'video/webm',
-  'application/pdf',
-];
+// SVG مستبعد عمدًا لأن ملفات SVG قد تحتوي على JavaScript/وسوم خطرة.
+const MIME_EXTENSION: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'application/pdf': '.pdf',
+};
+
+// من يُسمح له بالرفع: الأدوار الإدارية فقط (وليس viewer)
+const UPLOAD_ROLES = new Set(['super_admin', 'admin', 'editor', 'content_manager']);
+
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+const FOLDER_RE = /[^a-z0-9_-]/g;
+
+function sanitizeFolder(value: unknown): string {
+  const folder = String(value ?? '')
+    .toLowerCase()
+    .replace(FOLDER_RE, '')
+    .slice(0, 48);
+  return folder || 'general';
+}
+
+function clientIp(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0]!.trim();
+  return request.headers.get('x-real-ip') || 'unknown';
+}
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify auth
-    const supabase = createClient();
+    // 1) يجب أن يكون المستخدم أدمن نشطًا بدور إداري — وليس مجرد مستخدم مسجّل
+    const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: 'غير مخوّل' }, { status: 401 });
     }
 
-    const formData = await request.formData();
-    const file = formData.get('file') as File | null;
-    const folder = (formData.get('folder') as string) || 'general';
+    const { data: profile } = await supabase
+      .from('admin_profiles')
+      .select('role, is_active')
+      .eq('id', user.id)
+      .maybeSingle();
 
-    if (!file) {
+    if (!profile?.is_active || !UPLOAD_ROLES.has(profile.role)) {
+      return NextResponse.json({ error: 'ليس لديك صلاحية رفع الملفات' }, { status: 403 });
+    }
+
+    // 2) حد لمعدل الرفع لكل مستخدم
+    const limit = checkRateLimit(`upload:${user.id}`, 30, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: `عدد مرات الرفع كبير، حاول بعد ${limit.retryAfterSeconds} ثانية` },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+      );
+    }
+
+    const formData = await request.formData();
+    const file = formData.get('file');
+    const folder = sanitizeFolder(formData.get('folder'));
+
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'لم يتم إرسال ملف' }, { status: 400 });
     }
-    if (!ALLOWED_TYPES.includes(file.type)) {
+
+    // 3) نوع الملف يُحدَّد من MIME فقط، والامتداد يُشتق منه (لا نثق باسم الملف)
+    const ext = MIME_EXTENSION[file.type];
+    if (!ext) {
       return NextResponse.json({ error: 'نوع الملف غير مدعوم' }, { status: 400 });
+    }
+    if (file.size <= 0) {
+      return NextResponse.json({ error: 'الملف فارغ' }, { status: 400 });
     }
     if (file.size > MAX_SIZE) {
       return NextResponse.json({ error: 'حجم الملف كبير جداً (الحد الأقصى 10MB)' }, { status: 400 });
     }
 
-    const ext = path.extname(file.name) || '.jpg';
-    const safeName = `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
+    const safeName = `${Date.now()}-${crypto.randomUUID()}${ext}`;
     const filePath = `${folder}/${safeName}`;
 
     const arrayBuffer = await file.arrayBuffer();
@@ -53,7 +101,6 @@ export async function POST(request: NextRequest) {
       });
 
     if (uploadError) {
-      // Fallback: save URL-based reference
       console.error('Storage upload failed:', uploadError);
       return NextResponse.json({ error: 'فشل في رفع الملف: ' + uploadError.message }, { status: 500 });
     }
@@ -72,7 +119,7 @@ export async function POST(request: NextRequest) {
 
     const { data: mediaRecord } = await adminClient.from('media').insert({
       file_name: safeName,
-      original_name: file.name,
+      original_name: String(file.name || safeName).slice(0, 200),
       file_path: filePath,
       file_url: publicUrl,
       file_type: fileType,
@@ -87,8 +134,9 @@ export async function POST(request: NextRequest) {
       action: 'رفع ملف',
       entityType: 'media',
       entityId: mediaRecord?.id,
-      entityLabel: file.name,
+      entityLabel: String(file.name || safeName).slice(0, 200),
       severity: 'info',
+      ipAddress: clientIp(request),
     });
 
     return NextResponse.json({ url: publicUrl, id: mediaRecord?.id, path: filePath });

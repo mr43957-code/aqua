@@ -10,11 +10,11 @@ import SocialShare from '@/components/public/SocialShare';
 import { Clock, Calendar, User, Tag, ArrowRight } from 'lucide-react';
 import { formatDateShort } from '@/lib/utils/helpers';
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 async function getArticle(slug: string) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from('articles')
       .select('*, category:article_categories(*), author:admin_profiles(full_name)')
       .eq('slug', slug).single();
@@ -23,7 +23,8 @@ async function getArticle(slug: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const a = await getArticle(params.slug);
+  const { slug } = await params;
+  const a = await getArticle(slug);
   if (!a) return {};
   return {
     title: a.meta_title || a.title,
@@ -34,7 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ArticleDetailPage({ params }: Props) {
-  const article = await getArticle(params.slug);
+  const { slug } = await params;
+  const article = await getArticle(slug);
   if (!article || !article.is_published) notFound();
 
   try { createAdminClient().from('articles').update({ views_count: (article.views_count ?? 0) + 1 }).eq('id', article.id).then(() => {}); } catch {}
@@ -42,7 +44,7 @@ export default async function ArticleDetailPage({ params }: Props) {
   // مقالات ذات صلة
   let related: any[] = [];
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from('articles').select('id,title,slug,cover_image_url,excerpt')
       .eq('is_published', true).eq('category_id', article.category_id ?? '').neq('id', article.id).limit(3);
     related = data ?? [];

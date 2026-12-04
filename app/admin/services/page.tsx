@@ -6,7 +6,7 @@ import ServicesManagerClient from './ServicesManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminServicesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: services } = await supabase.from('services').select('*').order('sort_order');
 
   return (

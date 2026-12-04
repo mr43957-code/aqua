@@ -6,7 +6,7 @@ import FaqsManagerClient from './FaqsManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminFaqsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: faqs } = await supabase.from('faqs').select('*').order('sort_order');
   return (
     <>

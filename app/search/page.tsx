@@ -9,8 +9,9 @@ import { Search, Wrench, Package, FolderOpen, FileText } from 'lucide-react';
 
 export const metadata: Metadata = { alternates: { canonical: '/search' }, title: 'البحث', description: 'ابحث في خدمات أكوا فيجن ومنتجاتها ومشاريعها ومقالاتها — نتائج فورية في مكان واحد.' };
 
-export default async function SearchPage({ searchParams }: { searchParams: { q?: string } }) {
-  const q = (searchParams.q ?? '').trim();
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const sp = await searchParams;
+  const q = (sp.q ?? '').trim();
   let services: any[] = [], products: any[] = [], projects: any[] = [], articles: any[] = [];
 
   if (q.length >= 2) {

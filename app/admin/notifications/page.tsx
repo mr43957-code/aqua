@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 const iconMap = { order: ShoppingCart, contact: MessageSquare, quote: FileQuestion, system: Bell, error: AlertTriangle };
 
 export default async function NotificationsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const { data: notifications } = await supabase
     .from('notifications')

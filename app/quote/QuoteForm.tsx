@@ -1,7 +1,7 @@
 // app/quote/QuoteForm.tsx
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useActionState } from 'react';
 import { submitQuoteAction, type QuoteResult } from './actions';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
@@ -10,7 +10,7 @@ import { CheckCircle } from 'lucide-react';
 const initialState: QuoteResult = {};
 
 function QuoteFormInner({ services }: { services: { id: string; title: string }[] }) {
-  const [state, formAction] = useFormState(submitQuoteAction, initialState);
+  const [state, formAction] = useActionState(submitQuoteAction, initialState);
   const searchParams = useSearchParams();
   const serviceId = searchParams.get('service') || '';
 

@@ -6,7 +6,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
 
 export async function saveSiteSettingsAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profile } = user
     ? await supabase.from('admin_profiles').select('full_name').eq('id', user.id).single()
@@ -40,6 +40,6 @@ export async function saveSiteSettingsAction(formData: FormData) {
 
   // Reflect changes immediately across the public site
   revalidatePath('/', 'layout');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
   revalidatePath('/admin/site-builder');
 }
