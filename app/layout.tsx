@@ -1,5 +1,6 @@
 // app/layout.tsx — Root Layout
 import type { Metadata } from 'next';
+import type { Viewport } from 'next';
 import './globals.css';
 import { Toaster } from 'sonner';
 import PageTransition from '@/components/public/PageTransition';
@@ -8,6 +9,11 @@ import SwRegister from '@/components/public/SwRegister';
 import AnalyticsScripts from '@/components/public/AnalyticsScripts';
 import { getPublicSiteSettings, getPageBackgroundByKey } from '@/lib/actions/public-data';
 import { resolveSiteUrl } from '@/lib/site-url';
+
+export const viewport: Viewport = {
+  themeColor: '#06283D',
+  colorScheme: 'light',
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   try {

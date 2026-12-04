@@ -13,6 +13,7 @@ function LoginForm() {
   const [state, formAction] = useFormState(loginAction, initialState);
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') || '/admin/dashboard';
+  const authError = searchParams.get('error');
 
   return (
     <form action={formAction} className="space-y-4">
@@ -24,7 +25,7 @@ function LoginForm() {
           <input
             name="email" type="email" required
             className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            placeholder="admin@yourdomain.com"
+            placeholder="name@example.com"
           />
         </div>
       </div>
@@ -40,6 +41,12 @@ function LoginForm() {
           />
         </div>
       </div>
+
+      {authError === 'unauthorized' && !state?.error && (
+        <p className="text-amber-700 text-sm bg-amber-50 px-3 py-2 rounded-lg text-center">
+          هذا الحساب لا يملك صلاحية الوصول إلى لوحة التحكم. سجّل الدخول بحساب مسؤول.
+        </p>
+      )}
 
       {state?.error && (
         <p className="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-lg text-center">{state.error}</p>

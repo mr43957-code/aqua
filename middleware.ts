@@ -1,9 +1,16 @@
-// middleware.ts
+// middleware.ts — حماية مسارات /admin بالتحقق من وجود مستخدم نشط في admin_profiles
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+const LOGIN_PATH = '/admin/login';
+
 export async function middleware(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
+  const { pathname } = request.nextUrl;
+
+  // تمرير المسار إلى الـ layout (server component) لتحديد صفحة الدخول
+  request.headers.set('x-aqua-pathname', pathname);
+
+  let supabaseResponse = NextResponse.next({ request: { headers: request.headers } });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -15,7 +22,7 @@ export async function middleware(request: NextRequest) {
         },
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          supabaseResponse = NextResponse.next({ request });
+          supabaseResponse = NextResponse.next({ request: { headers: request.headers } });
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set({ name, value, ...options })
           );
@@ -24,20 +31,39 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  const isLoginPage = request.nextUrl.pathname === '/admin/login';
-  const isAdminRoute = request.nextUrl.pathname.startsWith('/admin');
+  const isLoginPage = pathname === LOGIN_PATH;
+  const isAdminRoute = pathname.startsWith('/admin');
 
-  // Protect admin routes
-  if (isAdminRoute && !isLoginPage && !user) {
-    const redirectUrl = new URL('/admin/login', request.url);
-    redirectUrl.searchParams.set('redirect', request.nextUrl.pathname);
+  if (!isAdminRoute) return supabaseResponse;
+
+  // التحقق من أن المستخدم لديه ملف أدمن نشط — وليس مجرد مستخدم مسجّل
+  let isActiveAdmin = false;
+  if (user) {
+    const { data: profile } = await supabase
+      .from('admin_profiles')
+      .select('is_active')
+      .eq('id', user.id)
+      .maybeSingle();
+    isActiveAdmin = Boolean(profile?.is_active);
+  }
+
+  // غير مسجّل أو حساب غير مفعّل: لا وصول للوحة التحكم
+  if (!isLoginPage && !isActiveAdmin) {
+    const redirectUrl = new URL(LOGIN_PATH, request.url);
+    if (!user) {
+      redirectUrl.searchParams.set('redirect', pathname);
+    } else {
+      redirectUrl.searchParams.set('error', 'unauthorized');
+    }
     return NextResponse.redirect(redirectUrl);
   }
 
-  // Redirect logged-in users away from login
-  if (isLoginPage && user) {
+  // أدمن نشط لا يحتاج صفحة الدخول
+  if (isLoginPage && isActiveAdmin) {
     return NextResponse.redirect(new URL('/admin/dashboard', request.url));
   }
 

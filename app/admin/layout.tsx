@@ -1,5 +1,7 @@
 // app/admin/layout.tsx
 import { createClient } from '@/lib/supabase/server';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import Sidebar from '@/components/admin/Sidebar';
 import { Toaster } from 'sonner';
 import { getLiveChatUnreadCount } from '@/lib/actions/chat';
@@ -7,29 +9,32 @@ import { getInternalUnreadTotal } from '@/lib/actions/internal-chat';
 
 export default async function AdminRootLayout({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  // Login page renders without the dashboard chrome (handled by its own layout check)
-  let siteSettings: { site_name?: string | null; site_logo_url?: string | null } = {};
-  let chatBadges = { live: 0, team: 0 };
+  const pathname = headers().get('x-aqua-pathname') || '';
+  const isLoginPage = pathname === '/admin/login';
+  const hasPathname = pathname.length > 0;
+
+  // التحقق من ملف الأدمن النشط — وجود مستخدم مسجّل وحده لا يكفي
+  let isActiveAdmin = false;
   if (user) {
-    const [settingsRes, liveUnread, teamUnread] = await Promise.all([
-      supabase
-        .from('site_settings')
-        .select('key, value')
-        .in('key', ['site_name', 'site_logo_url']),
-      getLiveChatUnreadCount(),
-      getInternalUnreadTotal(user.id),
-    ]);
-    siteSettings = (settingsRes.data ?? []).reduce(
-      (acc, row) => ({ ...acc, [row.key]: row.value }),
-      {}
-    );
-    chatBadges = { live: liveUnread, team: teamUnread };
+    const { data: profile } = await supabase
+      .from('admin_profiles')
+      .select('is_active')
+      .eq('id', user.id)
+      .maybeSingle();
+    isActiveAdmin = Boolean(profile?.is_active);
   }
 
-  if (!user) {
-    // Not logged in: only the login page should render (middleware also protects this)
+  // حماية إضافية فوق الـ middleware
+  if (hasPathname && !isLoginPage && !isActiveAdmin) {
+    redirect(user ? '/admin/login?error=unauthorized' : '/admin/login');
+  }
+
+  // صفحة الدخول (أو حساب غير مخوّل) تُعرض بدون هيكل لوحة التحكم
+  if (!isActiveAdmin || !user) {
     return (
       <div dir="rtl">
         {children}
@@ -37,6 +42,22 @@ export default async function AdminRootLayout({ children }: { children: React.Re
       </div>
     );
   }
+
+  let siteSettings: { site_name?: string | null; site_logo_url?: string | null } = {};
+  let chatBadges = { live: 0, team: 0 };
+  const [settingsRes, liveUnread, teamUnread] = await Promise.all([
+    supabase
+      .from('site_settings')
+      .select('key, value')
+      .in('key', ['site_name', 'site_logo_url']),
+    getLiveChatUnreadCount(),
+    getInternalUnreadTotal(user.id),
+  ]);
+  siteSettings = (settingsRes.data ?? []).reduce(
+    (acc, row) => ({ ...acc, [row.key]: row.value }),
+    {}
+  );
+  chatBadges = { live: liveUnread, team: teamUnread };
 
   return (
     <div dir="rtl" className="min-h-screen flex bg-gray-50">

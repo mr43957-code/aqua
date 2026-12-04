@@ -2,39 +2,85 @@
 'use server';
 
 import { createAdminClient } from '@/lib/supabase/server';
-import { Resend } from 'resend';
 import { createNotification, logActivity } from '@/lib/utils/logger';
+import { firstZodError, quoteRequestSchema } from '@/lib/utils/validation';
+import { checkRateLimit, getClientIp } from '@/lib/utils/rate-limit';
+import { escapeHtml, mailRows, sendAdminEmail } from '@/lib/utils/mail';
 
 export type QuoteResult = { success?: boolean; error?: string };
 
 export async function submitQuoteAction(_prev: QuoteResult, formData: FormData): Promise<QuoteResult> {
-  const name = String(formData.get('name') || '');
-  const phone = String(formData.get('phone') || '');
-  const email = String(formData.get('email') || '');
-  const serviceId = String(formData.get('service_id') || '') || null;
-  const details = String(formData.get('details') || '');
+  // Honeypot: الحقل مخفي للمستخدم، وأي قيمة فيه تعني بوت — نتجاهل الطلب بهدوء
+  if (String(formData.get('website') || '').trim()) {
+    return { success: true };
+  }
 
-  if (!name || !phone) return { error: 'يرجى إدخال الاسم ورقم الهاتف' };
+  const ip = getClientIp();
+  const limit = checkRateLimit(`quote:${ip}`, 5, 10 * 60 * 1000);
+  if (!limit.allowed) {
+    return { error: `تم إرسال طلبات كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية` };
+  }
+
+  const parsed = quoteRequestSchema.safeParse({
+    name: String(formData.get('name') ?? ''),
+    phone: String(formData.get('phone') ?? ''),
+    email: String(formData.get('email') ?? ''),
+    service_id: String(formData.get('service_id') ?? ''),
+    budget: String(formData.get('budget') ?? ''),
+    timeline: String(formData.get('timeline') ?? ''),
+    details: String(formData.get('details') ?? ''),
+  });
+
+  if (!parsed.success) {
+    return { error: firstZodError(parsed.error) };
+  }
+
+  const { name, phone, email, service_id, budget, timeline, details } = parsed.data;
+
+  const detailsWithMeta = [
+    budget ? `الميزانية التقريبية: ${budget}` : '',
+    timeline ? `الجدول الزمني: ${timeline}` : '',
+    details,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
   try {
     const admin = createAdminClient();
-    const { error } = await admin.from('quotes').insert({ name, phone, email: email || null, service_id: serviceId, details, status: 'pending' });
+    const { error } = await admin.from('quotes').insert({
+      name,
+      phone,
+      email: email || null,
+      service_id,
+      details: detailsWithMeta,
+      status: 'pending',
+    });
     if (error) throw error;
 
-    await createNotification({ type: 'quote', title: `طلب عرض سعر جديد من ${name}`, link: '/admin/quotes' });
-    await logActivity({ action: 'استلام طلب عرض سعر جديد', entityType: 'quotes', entityLabel: name, severity: 'info' });
+    await createNotification({
+      type: 'quote',
+      title: `طلب عرض سعر جديد من ${name}`,
+      link: '/admin/quotes',
+    });
+    await logActivity({
+      action: 'استلام طلب عرض سعر جديد',
+      entityType: 'quotes',
+      entityLabel: name,
+      severity: 'info',
+      ipAddress: ip,
+    });
 
-    if (process.env.RESEND_API_KEY) {
-      try {
-        const resend = new Resend(process.env.RESEND_API_KEY);
-        await resend.emails.send({
-          from: 'طلبات عروض السعر <quotes@yourdomain.com>',
-          to: process.env.ADMIN_NOTIFICATION_EMAIL || 'admin@yourdomain.com',
-          subject: `طلب عرض سعر جديد من ${name}`,
-          html: `<p><strong>الاسم:</strong> ${name}</p><p><strong>الهاتف:</strong> ${phone}</p><p><strong>التفاصيل:</strong> ${details || '-'}</p>`,
-        });
-      } catch (e) { console.error('Resend quote email error:', e); }
-    }
+    await sendAdminEmail({
+      subject: `طلب عرض سعر جديد من ${name}`,
+      replyTo: email || undefined,
+      html: `<h2>طلب عرض سعر جديد</h2><table>${mailRows([
+        ['الاسم', name],
+        ['الهاتف', phone],
+        ['البريد', email],
+        ['الميزانية', budget],
+        ['الجدول الزمني', timeline],
+      ])}</table><p><strong>التفاصيل:</strong></p><p>${escapeHtml(detailsWithMeta || '-').replace(/\n/g, '<br/>')}</p>`,
+    });
 
     return { success: true };
   } catch (err) {

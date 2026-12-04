@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
+import { checkRateLimit, getClientIp } from '@/lib/utils/rate-limit';
 
 export type LoginResult = { error?: string };
 
@@ -12,6 +13,12 @@ export async function loginAction(_prev: LoginResult, formData: FormData): Promi
   const email = String(formData.get('email') || '').trim();
   const password = String(formData.get('password') || '');
   const redirectTo = String(formData.get('redirect') || '/admin/dashboard');
+
+  const ip = getClientIp();
+  const limit = checkRateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    return { error: `محاولات دخول كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية` };
+  }
 
   if (!email || !password) {
     return { error: 'يرجى إدخال البريد الإلكتروني وكلمة المرور' };
@@ -26,6 +33,7 @@ export async function loginAction(_prev: LoginResult, formData: FormData): Promi
       entityType: 'auth',
       entityLabel: email,
       severity: 'warning',
+      ipAddress: ip,
     });
     return { error: 'بيانات الدخول غير صحيحة' };
   }
