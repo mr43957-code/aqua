@@ -15,7 +15,7 @@ export async function submitQuoteAction(_prev: QuoteResult, formData: FormData):
     return { success: true };
   }
 
-  const ip = getClientIp();
+  const ip = await getClientIp();
   const limit = checkRateLimit(`quote:${ip}`, 5, 10 * 60 * 1000);
   if (!limit.allowed) {
     return { error: `تم إرسال طلبات كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية` };

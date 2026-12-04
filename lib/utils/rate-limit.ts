@@ -21,9 +21,10 @@ function cleanup(now: number) {
   }
 }
 
-export function getClientIp(): string {
+// ملاحظة: headers() صارت async في Next.js 15/16 — await يعمل أيضًا مع الإصدارات الأقدم
+export async function getClientIp(): Promise<string> {
   try {
-    const h = headers();
+    const h = await headers();
     const forwarded = h.get('x-forwarded-for');
     if (forwarded) return forwarded.split(',')[0]!.trim();
     return h.get('x-real-ip') || 'unknown';

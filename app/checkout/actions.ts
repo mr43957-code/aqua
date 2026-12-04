@@ -27,7 +27,7 @@ export async function submitOrderAction(
   customer: { name: string; phone: string; address: string; notes?: string },
   items: CartItemInput[]
 ): Promise<CheckoutResult> {
-  const ip = getClientIp();
+  const ip = await getClientIp();
   const limit = checkRateLimit(`checkout:${ip}`, 5, 10 * 60 * 1000);
   if (!limit.allowed) {
     return { success: false, error: `محاولات كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية` };

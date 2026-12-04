@@ -14,7 +14,7 @@ export async function loginAction(_prev: LoginResult, formData: FormData): Promi
   const password = String(formData.get('password') || '');
   const redirectTo = String(formData.get('redirect') || '/admin/dashboard');
 
-  const ip = getClientIp();
+  const ip = await getClientIp();
   const limit = checkRateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
   if (!limit.allowed) {
     return { error: `محاولات دخول كثيرة، حاول بعد ${limit.retryAfterSeconds} ثانية` };
