@@ -1,14 +1,14 @@
 // app/contact/ContactForm.tsx
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useActionState } from 'react';
 import { submitContactAction, type ContactResult } from './actions';
 import { Send, CheckCircle } from 'lucide-react';
 
 const initialState: ContactResult = {};
 
 export default function ContactForm() {
-  const [state, formAction] = useFormState(submitContactAction, initialState);
+  const [state, formAction] = useActionState(submitContactAction, initialState);
 
   if (state.success) {
     return (

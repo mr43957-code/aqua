@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { timingSafeEqual } from 'crypto';
 
-const MAX_TAG = 100;
 const MAX_PATH = 200;
 const TAG_RE = /^[A-Za-z0-9:_-]{1,100}$/;
 
@@ -56,7 +55,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (tag) revalidateTag(tag);
+  if (tag) revalidateTag(tag, { expire: 0 });
   if (pathToRevalidate) revalidatePath(pathToRevalidate);
   if (!tag && !pathToRevalidate) revalidatePath('/', 'layout');
 

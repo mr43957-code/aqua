@@ -7,7 +7,7 @@ import OrdersManagerClient from './OrdersManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminOrdersPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: orders } = await supabase
     .from('orders')
     .select('*, items:order_items(*)')

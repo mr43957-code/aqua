@@ -11,11 +11,12 @@ import { Clock, Tag } from 'lucide-react';
 
 export const metadata: Metadata = { alternates: { canonical: '/blog' }, title: 'المدونة', description: 'مقالات ونصائح حول صيانة حمامات السباحة، معالجة المياه، واختيار المعدات والتقنيات الحديثة من خبراء أكوا فيجن.' };
 
-export default async function BlogPage({ searchParams }: { searchParams: { category?: string } }) {
+export default async function BlogPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const sp = await searchParams;
   let articles: any[] = [];
   let categories: any[] = [];
   try {
-    const data = await getBlogPageData(searchParams.category);
+    const data = await getBlogPageData(sp.category);
     articles = data.articles;
     categories = data.categories;
   } catch {}
@@ -40,12 +41,12 @@ export default async function BlogPage({ searchParams }: { searchParams: { categ
       <div className="max-w-5xl mx-auto px-4 py-12">
         {categories.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-8">
-            <Link href="/blog" className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${!searchParams.category ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+            <Link href="/blog" className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${!sp.category ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
               الكل
             </Link>
             {categories.map((c) => (
               <Link key={c.id} href={`/blog?category=${c.id}`}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${searchParams.category === c.id ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${sp.category === c.id ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
                 {c.name}
               </Link>
             ))}

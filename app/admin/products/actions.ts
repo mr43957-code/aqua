@@ -39,7 +39,7 @@ export async function createProductAction(formData: FormData) {
   revalidatePath('/admin/products');
   revalidatePath('/products');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function updateProductAction(id: string, formData: FormData) {
@@ -74,7 +74,7 @@ export async function updateProductAction(id: string, formData: FormData) {
   revalidatePath('/admin/products');
   revalidatePath('/products');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteProductAction(id: string) {
@@ -86,7 +86,7 @@ export async function deleteProductAction(id: string) {
   revalidatePath('/admin/products');
   revalidatePath('/products');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 // ===== CATEGORIES =====

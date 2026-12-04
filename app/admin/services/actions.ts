@@ -7,7 +7,7 @@ import { uniqueSlug } from '@/lib/utils/helpers';
 import { logActivity } from '@/lib/utils/logger';
 
 async function currentUser() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profile } = user
     ? await supabase.from('admin_profiles').select('full_name').eq('id', user.id).single()
@@ -39,7 +39,7 @@ export async function createServiceAction(formData: FormData) {
   revalidatePath('/admin/services');
   revalidatePath('/services');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function updateServiceAction(id: string, formData: FormData) {
@@ -66,7 +66,7 @@ export async function updateServiceAction(id: string, formData: FormData) {
   revalidatePath('/admin/services');
   revalidatePath('/services');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteServiceAction(id: string) {
@@ -80,5 +80,5 @@ export async function deleteServiceAction(id: string) {
   revalidatePath('/admin/services');
   revalidatePath('/services');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }

@@ -8,18 +8,19 @@ import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import { ArrowRight } from 'lucide-react';
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 async function getService(slug: string) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from('services').select('*').eq('slug', slug).single();
     return data;
   } catch { return null; }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const s = await getService(params.slug);
+  const { slug } = await params;
+  const s = await getService(slug);
   if (!s) return {};
   return {
     title: s.meta_title || s.title,
@@ -30,7 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ServiceDetailPage({ params }: Props) {
-  const service = await getService(params.slug);
+  const { slug } = await params;
+  const service = await getService(slug);
   if (!service || !service.is_published) notFound();
 
   try { createAdminClient().from('services').update({ views_count: (service.views_count ?? 0) + 1 }).eq('id', service.id).then(() => {}); } catch {}
@@ -40,7 +42,7 @@ export default async function ServiceDetailPage({ params }: Props) {
   // الخدمات الأخرى
   let relatedServices: any[] = [];
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from('services').select('id,title,slug,description,cover_image_url')
       .eq('is_published', true).neq('id', service.id).limit(3);
     relatedServices = data ?? [];

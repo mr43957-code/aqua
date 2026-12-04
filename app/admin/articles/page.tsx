@@ -6,7 +6,7 @@ import ArticlesManagerClient from './ArticlesManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminArticlesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: articles }, { data: categories }] = await Promise.all([
     supabase.from('articles').select('*').order('created_at', { ascending: false }),
     supabase.from('article_categories').select('*'),

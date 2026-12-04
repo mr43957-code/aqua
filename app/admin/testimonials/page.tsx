@@ -6,7 +6,7 @@ import TestimonialsManagerClient from './TestimonialsManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminTestimonialsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: testimonials } = await supabase.from('testimonials').select('*').order('sort_order');
 
   return (

@@ -9,7 +9,7 @@ import { QUOTE_PRICING_KEY, parseQuotePricing } from '@/lib/quote/pricing';
 import type { QuotePricing } from '@/lib/quote/types';
 
 async function requirePricingEditor() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -66,7 +66,7 @@ export async function saveQuotePricingAction(
       severity: 'info',
     });
 
-    revalidateTag('public');
+    revalidateTag('public', 'max');
     revalidatePath('/');
     revalidatePath('/quote');
     revalidatePath('/admin/quote-pricing');

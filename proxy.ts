@@ -1,10 +1,11 @@
-// middleware.ts — حماية مسارات /admin بالتحقق من وجود مستخدم نشط في admin_profiles
+// proxy.ts — حماية مسارات /admin بالتحقق من وجود مستخدم نشط في admin_profiles
+// Next.js 16: استُبدل middleware بـ proxy (يعمل على Node.js runtime افتراضيًا)
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const LOGIN_PATH = '/admin/login';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // تمرير المسار إلى الـ layout (server component) لتحديد صفحة الدخول

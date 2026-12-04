@@ -6,7 +6,7 @@ import StatsManagerClient from './StatsManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminStatsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: stats } = await supabase.from('stats').select('*').order('sort_order');
   return (
     <>

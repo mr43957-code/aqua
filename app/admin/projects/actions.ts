@@ -35,7 +35,7 @@ export async function createProjectAction(formData: FormData) {
   revalidatePath('/admin/projects');
   revalidatePath('/projects');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function updateProjectAction(id: string, formData: FormData) {
@@ -67,7 +67,7 @@ export async function updateProjectAction(id: string, formData: FormData) {
   revalidatePath('/admin/projects');
   revalidatePath('/projects');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteProjectAction(id: string) {
@@ -79,5 +79,5 @@ export async function deleteProjectAction(id: string) {
   revalidatePath('/admin/projects');
   revalidatePath('/projects');
   revalidatePath('/');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }

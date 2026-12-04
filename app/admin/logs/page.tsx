@@ -6,7 +6,7 @@ import LogsViewerClient from './LogsViewerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLogsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: logs } = await supabase
     .from('activity_logs')
     .select('*')

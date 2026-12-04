@@ -7,7 +7,7 @@ import { parseQuotePricing, QUOTE_PRICING_KEY } from '@/lib/quote/pricing';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminQuotePricingPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

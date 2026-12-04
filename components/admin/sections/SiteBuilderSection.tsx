@@ -4,7 +4,7 @@ import SiteBuilderForm from '@/app/admin/site-builder/SiteBuilderForm';
 import type { SiteSettings } from '@/types';
 
 export default async function SiteBuilderSection() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.from('site_settings').select('*').order('category');
 
   const settings: SiteSettings = (data ?? []).reduce(

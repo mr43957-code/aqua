@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import SliderBuilderClient from '@/app/admin/slider/SliderBuilderClient';
 
 export default async function SliderSection() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: sliders } = await supabase
     .from('sliders')
     .select('*, slider_items(*)')

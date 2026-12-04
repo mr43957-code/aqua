@@ -39,7 +39,7 @@ function clientIp(request: NextRequest): string {
 export async function POST(request: NextRequest) {
   try {
     // 1) يجب أن يكون المستخدم أدمن نشطًا بدور إداري — وليس مجرد مستخدم مسجّل
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: 'غير مخوّل' }, { status: 401 });

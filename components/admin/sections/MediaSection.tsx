@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import MediaLibraryClient from '@/app/admin/media/MediaLibraryClient';
 
 export default async function MediaSection() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: media } = await supabase
     .from('media')
     .select('*')

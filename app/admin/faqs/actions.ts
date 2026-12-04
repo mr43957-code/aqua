@@ -14,7 +14,7 @@ export async function createFaqAction(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/faqs');
   revalidatePath('/faq');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function updateFaqAction(id: string, formData: FormData) {
@@ -28,7 +28,7 @@ export async function updateFaqAction(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/faqs');
   revalidatePath('/faq');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteFaqAction(id: string) {
@@ -37,5 +37,5 @@ export async function deleteFaqAction(id: string) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/faqs');
   revalidatePath('/faq');
-  revalidateTag('public');
+  revalidateTag('public', 'max');
 }

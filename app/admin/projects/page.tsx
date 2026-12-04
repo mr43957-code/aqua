@@ -6,7 +6,7 @@ import ProjectsManagerClient from './ProjectsManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminProjectsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: projects }, { data: services }] = await Promise.all([
     supabase.from('projects').select('*').order('created_at', { ascending: false }),
     supabase.from('services').select('id, title'),

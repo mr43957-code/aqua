@@ -6,7 +6,7 @@ import PartnersManagerClient from './PartnersManagerClient';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPartnersPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: partners } = await supabase
     .from('partners')
     .select('*')

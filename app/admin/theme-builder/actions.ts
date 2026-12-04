@@ -49,7 +49,7 @@ export async function updateThemeAction(id: string, formData: FormData) {
 }
 
 export async function activateThemeAction(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   const admin = createAdminClient();

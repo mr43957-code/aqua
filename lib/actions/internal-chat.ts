@@ -28,7 +28,7 @@ function previewOf(body: string): string {
 }
 
 async function getSession() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -358,7 +358,7 @@ export async function markInternalRead(conversationId: string): Promise<ChatActi
  */
 export async function getInternalUnreadTotal(userId?: string): Promise<number> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     let me = userId;
     if (!me) {
       const {

@@ -67,7 +67,7 @@ function previewOf(body: string): string {
 }
 
 async function getAdminSession() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -448,7 +448,7 @@ export async function setLiveConversationStatus(
 
 export async function getLiveChatUnreadCount(): Promise<number> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { count, error } = await supabase
       .from('chat_conversations')
       .select('id', { count: 'exact', head: true })
@@ -464,7 +464,7 @@ export async function getLiveChatUnreadCount(): Promise<number> {
 /** هل جدول محادثات الزوار موجود؟ (لاكتشاف الحاجة لتنفيذ ملف SQL) */
 export async function isLiveChatReady(): Promise<boolean> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { error } = await supabase
       .from('chat_conversations')
       .select('id', { head: true, count: 'exact' })

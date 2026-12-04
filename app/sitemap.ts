@@ -8,7 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let services: any[] = [], products: any[] = [], projects: any[] = [], articles: any[] = [];
 
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const results = await Promise.allSettled([
       supabase.from('services').select('slug, updated_at').eq('is_published', true),
       supabase.from('products').select('slug, updated_at').eq('is_published', true),

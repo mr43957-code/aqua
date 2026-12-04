@@ -10,18 +10,19 @@ import AddToCartButton from '@/components/public/AddToCartButton';
 import ProductCard from '@/components/public/ProductCard';
 import { CheckCircle, ArrowRight, Package } from 'lucide-react';
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 async function getProduct(slug: string) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from('products').select('*, category:product_categories(*), brand:brands(*)').eq('slug', slug).single();
     return data;
   } catch { return null; }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = await getProduct(params.slug);
+  const { slug } = await params;
+  const p = await getProduct(slug);
   if (!p) return {};
   return {
     title: p.meta_title || p.name,
@@ -32,7 +33,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductDetailPage({ params }: Props) {
-  const product = await getProduct(params.slug);
+  const { slug } = await params;
+  const product = await getProduct(slug);
   if (!product || !product.is_published) notFound();
 
   try { createAdminClient().from('products').update({ views_count: (product.views_count ?? 0) + 1 }).eq('id', product.id).then(() => {}); } catch {}
@@ -42,7 +44,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   let related: any[] = [];
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data } = await supabase.from('products').select('*').eq('is_published', true).eq('category_id', product.category_id ?? '').neq('id', product.id).limit(4);
     related = data ?? [];
   } catch {}
