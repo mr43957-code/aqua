@@ -28,7 +28,7 @@ export default function CheckoutClient() {
 
     const result = await submitOrderAction(
       customer,
-      items.map((i) => ({ productId: i.productId, name: i.name, price: i.price, quantity: i.quantity }))
+      items.map((i) => ({ productId: i.productId, quantity: i.quantity }))
     );
 
     setLoading(false);
@@ -66,6 +66,7 @@ export default function CheckoutClient() {
           <span>الإجمالي</span>
           <span>{totalPrice()} جنيه</span>
         </div>
+        <p className="mt-2 text-xs text-gray-500">يُعاد احتساب الأسعار النهائية من المتجر عند تأكيد الطلب.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow p-6 space-y-4">

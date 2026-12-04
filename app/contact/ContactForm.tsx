@@ -22,6 +22,8 @@ export default function ContactForm() {
 
   return (
     <form action={formAction} className="space-y-4">
+      {/* Honeypot — يبقى مخفياً عن المستخدم ويمنع البوتات */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">الاسم *</label>
