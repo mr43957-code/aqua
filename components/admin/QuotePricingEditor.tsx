@@ -42,6 +42,18 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    title: 'نظام أوفرفلو (حافة متدفقة) وبنود إضافية',
+    note: 'تُضاف عند اختيار نظام أوفرفلو أو عند تفعيل بنود إضافية.',
+    fields: [
+      { path: 'rates.overflowChannelPerML', label: 'خرسانة مجرى أوفرفلو — م.ط' },
+      { path: 'rates.overflowPipingLump', label: 'مواسير وشبكات صرف إضافية — مقطوع' },
+      { path: 'rates.overflowExtraStructurePerM2', label: 'أعمال خرسانية وعزل إضافية للأوفرفلو — م²' },
+      { path: 'rates.overflowEdgeFinishPerML', label: 'تشطيب حافة/بلاط إضافي — م.ط' },
+      { path: 'rates.balanceTankInstallLump', label: 'تركيب خزان توازن (10% من الحجم) — مقطوع' },
+      { path: 'rates.demolitionRepairLump', label: 'تكسير وترميم — مقطوع' },
+    ],
+  },
+  {
     title: 'التشطيبات والمحيط',
     fields: [
       { path: 'rates.tilingStandardPerM2', label: 'تشطيب اقتصادي — م²' },
@@ -70,8 +82,8 @@ const GROUPS: Group[] = [
       { path: 'equipment.returnInlet', label: 'فتحة رجوع مياه' },
       { path: 'equipment.light', label: 'كشاف LED مائي' },
       { path: 'equipment.saltSystem', label: 'نظام كلور بالملح' },
-      { path: 'equipment.heater', label: 'سخان مياه' },
-      { path: 'equipment.heatPump', label: 'هيت بامب' },
+      { path: 'equipment.heaterPerKw', label: 'سخان كهربائي — سعر لكل kW' },
+      { path: 'equipment.heatPumpPerKw', label: 'هيت بامب — سعر لكل kW' },
       { path: 'equipment.coverPerM2', label: 'غطاء مسبح — م²' },
       { path: 'equipment.robotCleaner', label: 'روبوت تنظيف' },
       { path: 'equipment.ladder', label: 'سلم ستانلس' },

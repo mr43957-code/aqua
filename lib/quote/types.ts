@@ -3,10 +3,12 @@
 // ولا توجد أي أسعار افتراضية مفعّلة حتى يعتمدها المسؤول.
 
 export type QuoteServiceType = 'new_pool' | 'renovation' | 'maintenance' | 'equipment';
-export type PoolUsage = 'villa' | 'hotel' | 'resort' | 'rooftop' | 'other';
+export type PoolUsage = 'indoor' | 'outdoor' | 'villa' | 'hotel' | 'resort' | 'rooftop' | 'spa' | 'commercial' | 'other';
 export type ConstructionType = 'concrete' | 'fiberglass' | 'liner';
 export type FinishType = 'standard' | 'premium' | 'mosaic';
 export type EquipmentTier = 'economy' | 'standard' | 'premium';
+export type CirculationSystem = 'skimmer' | 'overflow';
+export type HeatingType = 'none' | 'electric' | 'heat_pump';
 
 export interface QuotePricing {
   version: number;
@@ -34,6 +36,18 @@ export interface QuotePricing {
     fencePerML: number;
     fiberglassPerM2: number;
     linerPerM2: number;
+    /** Overflow: خرسانة مجرى/تفصيل بجوار الحمام — لكل متر طولي محيط */
+    overflowChannelPerML: number;
+    /** Overflow: مواسير وشبكات صرف إضافية — مقطوع (أو يمكن ربطه لاحقاً) */
+    overflowPipingLump: number;
+    /** Overflow: أعمال خرسانية وعزل إضافية للخزان/الحافة — م² */
+    overflowExtraStructurePerM2: number;
+    /** Overflow: تشطيب حافة/بلاط إضافي — م.ط */
+    overflowEdgeFinishPerML: number;
+    /** Overflow: تركيب وتشغيل خزان التوازن — مقطوع */
+    balanceTankInstallLump: number;
+    /** تكسير وترميم (بند يدوي متكرر) */
+    demolitionRepairLump: number;
   };
   equipment: {
     pumpEconomy: number;
@@ -52,6 +66,9 @@ export interface QuotePricing {
     saltSystem: number;
     heater: number;
     heatPump: number;
+    /** سعر السخان حسب القدرة (لكل kW) */
+    heaterPerKw: number;
+    heatPumpPerKw: number;
     coverPerM2: number;
     robotCleaner: number;
     ladder: number;
@@ -74,8 +91,6 @@ export interface QuotePricing {
 
 export interface QuoteAddons {
   saltSystem: boolean;
-  heater: boolean;
-  heatPump: boolean;
   cover: boolean;
   robot: boolean;
   ladder: boolean;
@@ -85,6 +100,7 @@ export interface QuoteAddons {
   design: boolean;
   permit: boolean;
   replaceEquipment: boolean;
+  demolitionRepair: boolean;
 }
 
 export interface QuoteInput {
@@ -93,6 +109,9 @@ export interface QuoteInput {
   construction: ConstructionType;
   finish: FinishType;
   equipmentTier: EquipmentTier;
+  circulationSystem: CirculationSystem;
+  heatingType: HeatingType;
+  heaterCapacityKw: number;
   length: number;
   width: number;
   shallowDepth: number;
@@ -114,6 +133,51 @@ export type QuoteLineCategory =
   | 'equipment'
   | 'extras'
   | 'maintenance';
+
+export interface QuoteLine {
+  key: string;
+  category: QuoteLineCategory;
+  label: string;
+  qty: number;
+  unit: string;
+  unitPrice: number;
+  total: number;
+}
+
+export interface QuoteMetrics {
+  volume: number;
+  waterSurface: number;
+  wallSurface: number;
+  totalSurface: number;
+  perimeter: number;
+  avgDepth: number;
+  turnoverHours: number;
+  requiredFlow: number;
+  pumpCount: number;
+  filterCount: number;
+  skimmerCount: number;
+  mainDrainCount: number;
+  returnCount: number;
+  lightCount: number;
+  balanceTankVolume: number;
+  suggestedHeaterKw: number;
+}
+
+export interface QuoteResult {
+  metrics: QuoteMetrics;
+  lines: QuoteLine[];
+  subtotal: number;
+  contingency: number;
+  vat: number;
+  total: number;
+  totalLow: number;
+  totalHigh: number;
+  /** true فقط عندما تكون الأسعار مفعّلة وكل البنود المطلوبة لها سعر */
+  priced: boolean;
+  enabled: boolean;
+  missing: string[];
+  maintenanceMonthly: number;
+}
 
 export interface QuoteLine {
   key: string;

@@ -37,6 +37,12 @@ export const DEFAULT_QUOTE_PRICING: QuotePricing = {
     fencePerML: 0,
     fiberglassPerM2: 0,
     linerPerM2: 0,
+    overflowChannelPerML: 0,
+    overflowPipingLump: 0,
+    overflowExtraStructurePerM2: 0,
+    overflowEdgeFinishPerML: 0,
+    balanceTankInstallLump: 0,
+    demolitionRepairLump: 0,
   },
   equipment: {
     pumpEconomy: 0,
@@ -55,6 +61,8 @@ export const DEFAULT_QUOTE_PRICING: QuotePricing = {
     saltSystem: 0,
     heater: 0,
     heatPump: 0,
+    heaterPerKw: 0,
+    heatPumpPerKw: 0,
     coverPerM2: 0,
     robotCleaner: 0,
     ladder: 0,
@@ -155,10 +163,14 @@ export const SERVICE_LABELS: Record<QuoteServiceType, string> = {
 };
 
 export const USAGE_LABELS: Record<QuoteInput['usage'], string> = {
+  indoor: 'مسبح داخلي',
+  outdoor: 'مسبح خارجي',
   villa: 'فيلا / منزل خاص',
   hotel: 'فندق',
   resort: 'منتجع',
   rooftop: 'سطح / روف',
+  spa: 'جاكوزي / سبا',
+  commercial: 'مسبح تجاري',
   other: 'أخرى',
 };
 
@@ -178,6 +190,17 @@ export const EQUIPMENT_LABELS: Record<QuoteInput['equipmentTier'], string> = {
   economy: 'اقتصادي',
   standard: 'قياسي',
   premium: 'متقدم',
+};
+
+export const CIRCULATION_LABELS: Record<QuoteInput['circulationSystem'], string> = {
+  skimmer: 'سكيمر',
+  overflow: 'أوفرفلو (حافة متدفقة)',
+};
+
+export const HEATING_LABELS: Record<QuoteInput['heatingType'], string> = {
+  none: 'بدون تسخين',
+  electric: 'سخان كهربائي',
+  heat_pump: 'هيت بامب',
 };
 
 function round1(n: number): number {
@@ -218,7 +241,7 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
   const totalSurface = waterSurface + wallSurface;
   const volume = waterSurface * avgDepth;
 
-  const commercial = input.usage === 'hotel' || input.usage === 'resort';
+  const commercial = input.usage === 'hotel' || input.usage === 'resort' || input.usage === 'commercial';
   const turnoverHours = commercial ? 4 : 6;
   const requiredFlow = turnoverHours > 0 ? volume / turnoverHours : 0;
   const pumpCount = Math.min(4, Math.max(1, Math.ceil(requiredFlow / 40)));
@@ -227,6 +250,8 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
   const mainDrainCount = volume > 0 ? (volume > 80 ? 2 : 1) : 0;
   const returnCount = waterSurface > 0 ? Math.max(2, Math.ceil(waterSurface / 15)) : 0;
   const lightCount = waterSurface > 0 ? Math.max(2, Math.ceil(waterSurface / 20)) : 0;
+  const balanceTankVolume = Math.round(volume * 0.1 * 10) / 10;
+  const suggestedHeaterKw = volume > 0 ? Math.ceil(volume * 1.0 + waterSurface * 0.6) : 0;
 
   const lines: QuoteLine[] = [];
   const add = (
@@ -292,14 +317,20 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
         input.equipmentTier
       )
     );
-    add('skimmer', 'equipment', 'سكيمر سطح', skimmerCount, 'عدد', eq.skimmer);
+    if (input.circulationSystem === 'skimmer') {
+      add('skimmer', 'equipment', 'سكيمر سطح', skimmerCount, 'عدد', eq.skimmer);
+    }
     add('main-drain', 'equipment', 'مصرف رئيسي', mainDrainCount, 'عدد', eq.mainDrain);
     add('return', 'equipment', 'فتحة رجوع مياه', returnCount, 'عدد', eq.returnInlet);
     add('light', 'equipment', 'كشاف ليد مائي', lightCount, 'عدد', eq.light);
 
     if (input.addons.saltSystem) add('salt', 'equipment', 'نظام كلور بالملح', 1, 'نظام', eq.saltSystem);
-    if (input.addons.heater) add('heater', 'equipment', 'سخان مياه', 1, 'عدد', eq.heater);
-    if (input.addons.heatPump) add('heat-pump', 'equipment', 'هيت بامب', 1, 'عدد', eq.heatPump);
+    if (input.heatingType === 'electric' && input.heaterCapacityKw > 0) {
+      add('heater', 'equipment', `سخان كهربائي (${formatQty(input.heaterCapacityKw)} kW)`, input.heaterCapacityKw, 'kW', eq.heaterPerKw);
+    }
+    if (input.heatingType === 'heat_pump' && input.heaterCapacityKw > 0) {
+      add('heat-pump', 'equipment', `هيت بامب (${formatQty(input.heaterCapacityKw)} kW)`, input.heaterCapacityKw, 'kW', eq.heatPumpPerKw);
+    }
     if (input.addons.cover && waterSurface > 0) add('cover', 'equipment', 'غطاء مسبح', waterSurface, 'م²', eq.coverPerM2);
     if (input.addons.robot) add('robot', 'equipment', 'روبوت تنظيف', 1, 'عدد', eq.robotCleaner);
     if (input.addons.ladder) add('ladder', 'equipment', 'سلم ستانلس', 1, 'عدد', eq.ladder);
@@ -343,10 +374,18 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
     add('coping', 'finishing', 'حجر/بلاط الحافة', perimeter, 'م.ط', pricing.rates.copingPerML);
     if (input.deckWidth > 0) add('deck', 'finishing', 'أرضية حول المسبح', perimeter * input.deckWidth, 'م²', pricing.rates.deckPerM2);
     if (input.fenceLength > 0) add('fence', 'extras', 'سور حماية', input.fenceLength, 'م.ط', pricing.rates.fencePerML);
+    if (input.circulationSystem === 'overflow') {
+      add('overflow-channel', 'structure', 'خرسانة مجرى أوفرفلو بجوار الحمام', perimeter, 'م.ط', pricing.rates.overflowChannelPerML);
+      add('overflow-piping', 'structure', 'مواسير وشبكات صرف إضافية (أوفرفلو)', 1, 'مقطوع', pricing.rates.overflowPipingLump);
+      add('overflow-extra', 'structure', 'أعمال خرسانية وعزل إضافية للأوفرفلو', perimeter * 0.5, 'م²', pricing.rates.overflowExtraStructurePerM2);
+      add('overflow-edge', 'finishing', 'تشطيب حافة/بلاط إضافي للأوفرفلو', perimeter, 'م.ط', pricing.rates.overflowEdgeFinishPerML);
+      add('balance-tank', 'structure', `خزان توازن (10% من حجم المياه ≈ ${formatQty(balanceTankVolume)} م³)`, 1, 'مقطوع', pricing.rates.balanceTankInstallLump);
+    }
     if (input.addons.replaceEquipment) {
       addEquipment();
       addInstallation();
     }
+    if (input.addons.demolitionRepair) add('demo-repair', 'extras', 'تكسير وترميم', 1, 'مقطوع', pricing.rates.demolitionRepairLump);
     addExtras(true, false);
   } else {
     // new_pool
@@ -368,9 +407,17 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
     add('coping', 'finishing', 'حجر/بلاط الحافة', perimeter, 'م.ط', pricing.rates.copingPerML);
     if (input.deckWidth > 0) add('deck', 'finishing', 'أرضية حول المسبح', perimeter * input.deckWidth, 'م²', pricing.rates.deckPerM2);
     if (input.fenceLength > 0) add('fence', 'extras', 'سور حماية', input.fenceLength, 'م.ط', pricing.rates.fencePerML);
+    if (input.circulationSystem === 'overflow') {
+      add('overflow-channel', 'structure', 'خرسانة مجرى أوفرفلو بجوار الحمام', perimeter, 'م.ط', pricing.rates.overflowChannelPerML);
+      add('overflow-piping', 'structure', 'مواسير وشبكات صرف إضافية (أوفرفلو)', 1, 'مقطوع', pricing.rates.overflowPipingLump);
+      add('overflow-extra', 'structure', 'أعمال خرسانية وعزل إضافية للأوفرفلو', perimeter * 0.5, 'م²', pricing.rates.overflowExtraStructurePerM2);
+      add('overflow-edge', 'finishing', 'تشطيب حافة/بلاط إضافي للأوفرفلو', perimeter, 'م.ط', pricing.rates.overflowEdgeFinishPerML);
+      add('balance-tank', 'structure', `خزان توازن (10% من حجم المياه ≈ ${formatQty(balanceTankVolume)} م³)`, 1, 'مقطوع', pricing.rates.balanceTankInstallLump);
+    }
 
     addEquipment();
     addInstallation();
+    if (input.addons.demolitionRepair) add('demo-repair', 'extras', 'تكسير وترميم', 1, 'مقطوع', pricing.rates.demolitionRepairLump);
     addExtras(true, true);
   }
 
@@ -402,6 +449,8 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
       mainDrainCount,
       returnCount,
       lightCount,
+      balanceTankVolume,
+      suggestedHeaterKw,
     },
     lines,
     subtotal,
