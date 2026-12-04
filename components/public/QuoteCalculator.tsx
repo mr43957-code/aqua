@@ -24,9 +24,11 @@ import SectionEyebrow from './SectionEyebrow';
 import { WhatsAppIcon } from './icons';
 import { whatsappLink } from '@/lib/site-config';
 import {
+  CIRCULATION_LABELS,
   CONSTRUCTION_LABELS,
   EQUIPMENT_LABELS,
   FINISH_LABELS,
+  HEATING_LABELS,
   SERVICE_LABELS,
   USAGE_LABELS,
   calculateQuote,
@@ -34,6 +36,8 @@ import {
   formatQty,
 } from '@/lib/quote/pricing';
 import type {
+  CirculationSystem,
+  HeatingType,
   QuoteAddons,
   QuoteInput,
   QuoteLineCategory,
@@ -58,8 +62,6 @@ const SERVICE_HINTS: Record<QuoteServiceType, string> = {
 
 const ALL_ADDONS: { key: keyof QuoteAddons; label: string; hint: string }[] = [
   { key: 'saltSystem', label: 'نظام كلور بالملح', hint: 'تشغيل أوتوماتيكي وأقل تهيجاً للعين.' },
-  { key: 'heater', label: 'سخان مياه', hint: 'استخدام المسبح في الشتاء.' },
-  { key: 'heatPump', label: 'هيت بامب', hint: 'تسخين اقتصادي عالي الكفاءة.' },
   { key: 'cover', label: 'غطاء مسبح', hint: 'حماية وتقليل التبخر.' },
   { key: 'robot', label: 'روبوت تنظيف', hint: 'تنظيف أوتوماتيكي لقاع المسبح.' },
   { key: 'ladder', label: 'سلم ستانلس', hint: 'سلالم دخول آمنة.' },
@@ -69,13 +71,14 @@ const ALL_ADDONS: { key: keyof QuoteAddons; label: string; hint: string }[] = [
   { key: 'design', label: 'تصميم هندسي', hint: 'مخططات وتفاصيل تنفيذية.' },
   { key: 'permit', label: 'رسوم وتراخيص', hint: 'استخراج التراخيص اللازمة.' },
   { key: 'replaceEquipment', label: 'استبدال المعدات القديمة', hint: 'غرفة معدات جديدة بالكامل.' },
+  { key: 'demolitionRepair', label: 'تكسير وترميم', hint: 'أعمال تحضيرية أو إصلاحات قبل التنفيذ.' },
 ];
 
 const ADDONS_BY_SERVICE: Record<QuoteServiceType, (keyof QuoteAddons)[]> = {
-  new_pool: ['saltSystem', 'heater', 'heatPump', 'cover', 'robot', 'ladder', 'jacuzzi', 'waterFeature', 'slide', 'design', 'permit'],
-  renovation: ['saltSystem', 'heater', 'heatPump', 'cover', 'robot', 'ladder', 'jacuzzi', 'waterFeature', 'slide', 'design', 'replaceEquipment'],
+  new_pool: ['saltSystem', 'cover', 'robot', 'ladder', 'jacuzzi', 'waterFeature', 'slide', 'design', 'permit', 'demolitionRepair'],
+  renovation: ['saltSystem', 'cover', 'robot', 'ladder', 'jacuzzi', 'waterFeature', 'slide', 'design', 'replaceEquipment', 'demolitionRepair'],
   maintenance: [],
-  equipment: ['saltSystem', 'heater', 'heatPump', 'cover', 'robot', 'ladder'],
+  equipment: ['saltSystem', 'cover', 'robot', 'ladder'],
 };
 
 const CATEGORY_LABELS: Record<QuoteLineCategory, string> = {
@@ -93,6 +96,9 @@ const initialInput: QuoteInput = {
   construction: 'concrete',
   finish: 'standard',
   equipmentTier: 'standard',
+  circulationSystem: 'skimmer',
+  heatingType: 'none',
+  heaterCapacityKw: 0,
   length: 8,
   width: 4,
   shallowDepth: 1.2,
@@ -102,8 +108,6 @@ const initialInput: QuoteInput = {
   maintenanceMonths: 12,
   addons: {
     saltSystem: false,
-    heater: false,
-    heatPump: false,
     cover: false,
     robot: false,
     ladder: false,
@@ -113,6 +117,7 @@ const initialInput: QuoteInput = {
     design: false,
     permit: false,
     replaceEquipment: false,
+    demolitionRepair: false,
   },
   name: '',
   phone: '',
@@ -256,8 +261,10 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
       `• المقاس: ${formatQty(input.length)} × ${formatQty(input.width)} م — العمق ${formatQty(input.shallowDepth)} إلى ${formatQty(input.deepDepth)} م`,
       `• مساحة المياه: ${formatQty(quote.metrics.waterSurface)} م² — الحجم: ${formatQty(quote.metrics.volume)} م³`,
       showConstruction ? `• الإنشاء: ${CONSTRUCTION_LABELS[input.construction]}` : '',
+      showConstruction ? `• نظام الدورة: ${CIRCULATION_LABELS[input.circulationSystem]}` : '',
       showFinish ? `• التشطيب: ${FINISH_LABELS[input.finish]}` : '',
       showEquipmentTier ? `• مستوى المعدات: ${EQUIPMENT_LABELS[input.equipmentTier]}` : '',
+      showEquipmentTier ? `• التسخين: ${HEATING_LABELS[input.heatingType]}${input.heatingType !== 'none' && input.heaterCapacityKw > 0 ? ` (${formatQty(input.heaterCapacityKw)} kW)` : ''}` : '',
       input.serviceType === 'maintenance' ? `• مدة العقد: ${input.maintenanceMonths} شهر` : '',
       input.serviceType === 'maintenance' ? `• قيمة الصيانة الشهرية التقديرية: ${quote.priced ? formatEGP(quote.maintenanceMonthly) : 'قيد الاعتماد'}` : '',
       selectedAddons.length ? `• إضافات: ${selectedAddons.map((addon) => addon.label).join('، ')}` : '',
@@ -363,7 +370,8 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
       <tr><td>الاستخدام</td><td>${escapeHtml(USAGE_LABELS[input.usage])}</td><td>المقاس</td><td>${formatQty(input.length)} × ${formatQty(input.width)} م</td></tr>
       <tr><td>العمق</td><td>${formatQty(input.shallowDepth)} – ${formatQty(input.deepDepth)} م</td><td>مساحة المياه</td><td>${formatQty(quote.metrics.waterSurface)} م²</td></tr>
       <tr><td>حجم المياه</td><td>${formatQty(quote.metrics.volume)} م³</td><td>معدل التدوير</td><td>كل ${quote.metrics.turnoverHours} ساعات</td></tr>
-      ${showConstruction ? `<tr><td>نوع الإنشاء</td><td>${escapeHtml(CONSTRUCTION_LABELS[input.construction])}</td><td>التشطيب</td><td>${escapeHtml(FINISH_LABELS[input.finish])}</td></tr>` : ''}
+      ${showConstruction ? `<tr><td>نوع الإنشاء</td><td>${escapeHtml(CONSTRUCTION_LABELS[input.construction])}</td><td>نظام الدورة</td><td>${escapeHtml(CIRCULATION_LABELS[input.circulationSystem])}</td></tr>` : ''}
+      ${showConstruction ? `<tr><td>التشطيب</td><td>${escapeHtml(FINISH_LABELS[input.finish])}</td><td>التسخين</td><td>${escapeHtml(HEATING_LABELS[input.heatingType])}${input.heatingType !== 'none' && input.heaterCapacityKw > 0 ? ' (' + formatQty(input.heaterCapacityKw) + ' kW)' : ''}</td></tr>` : ''}
     </tbody>
   </table>
 
@@ -571,25 +579,46 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                     </div>
 
                     {showConstruction && (
-                      <div>
-                        <p className="mb-2 text-xs font-semibold text-navy-900/70">نوع الإنشاء</p>
-                        <div className="grid gap-2 sm:grid-cols-3">
-                          {(Object.keys(CONSTRUCTION_LABELS) as QuoteInput['construction'][]).map((construction) => (
-                            <button
-                              key={construction}
-                              type="button"
-                              onClick={() => update('construction', construction)}
-                              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                                input.construction === construction
-                                  ? 'border-primary-500 bg-primary-50 text-navy-900'
-                                  : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
-                              }`}
-                            >
-                              {CONSTRUCTION_LABELS[construction]}
-                            </button>
-                          ))}
+                      <>
+                        <div>
+                          <p className="mb-2 text-xs font-semibold text-navy-900/70">نوع الإنشاء</p>
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            {(Object.keys(CONSTRUCTION_LABELS) as QuoteInput['construction'][]).map((construction) => (
+                              <button
+                                key={construction}
+                                type="button"
+                                onClick={() => update('construction', construction)}
+                                className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                  input.construction === construction
+                                    ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                    : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                                }`}
+                              >
+                                {CONSTRUCTION_LABELS[construction]}
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                        <div>
+                          <p className="mb-2 text-xs font-semibold text-navy-900/70">نظام الدورة</p>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {(Object.keys(CIRCULATION_LABELS) as CirculationSystem[]).map((sys) => (
+                              <button
+                                key={sys}
+                                type="button"
+                                onClick={() => update('circulationSystem', sys)}
+                                className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                  input.circulationSystem === sys
+                                    ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                    : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                                }`}
+                              >
+                                {CIRCULATION_LABELS[sys]}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </>
                     )}
 
                     {showFinish && (
@@ -615,25 +644,64 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                     )}
 
                     {showEquipmentTier && (
-                      <div>
-                        <p className="mb-2 text-xs font-semibold text-navy-900/70">مستوى المعدات</p>
-                        <div className="grid gap-2 sm:grid-cols-3">
-                          {(Object.keys(EQUIPMENT_LABELS) as QuoteInput['equipmentTier'][]).map((tier) => (
-                            <button
-                              key={tier}
-                              type="button"
-                              onClick={() => update('equipmentTier', tier)}
-                              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                                input.equipmentTier === tier
-                                  ? 'border-primary-500 bg-primary-50 text-navy-900'
-                                  : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
-                              }`}
-                            >
-                              {EQUIPMENT_LABELS[tier]}
-                            </button>
-                          ))}
+                      <>
+                        <div>
+                          <p className="mb-2 text-xs font-semibold text-navy-900/70">مستوى المعدات</p>
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            {(Object.keys(EQUIPMENT_LABELS) as QuoteInput['equipmentTier'][]).map((tier) => (
+                              <button
+                                key={tier}
+                                type="button"
+                                onClick={() => update('equipmentTier', tier)}
+                                className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                  input.equipmentTier === tier
+                                    ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                    : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                                }`}
+                              >
+                                {EQUIPMENT_LABELS[tier]}
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                        <div>
+                          <p className="mb-2 text-xs font-semibold text-navy-900/70">التسخين</p>
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            {(Object.keys(HEATING_LABELS) as HeatingType[]).map((ht) => (
+                              <button
+                                key={ht}
+                                type="button"
+                                onClick={() => {
+                                  update('heatingType', ht);
+                                  if (ht === 'none') update('heaterCapacityKw', 0);
+                                  else if (input.heaterCapacityKw <= 0) update('heaterCapacityKw', quote.metrics.suggestedHeaterKw || 0);
+                                }}
+                                className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                  input.heatingType === ht
+                                    ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                    : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                                }`}
+                              >
+                                {HEATING_LABELS[ht]}
+                              </button>
+                            ))}
+                          </div>
+                          {input.heatingType !== 'none' && (
+                            <div className="mt-3">
+                              <NumberField
+                                label="قدرة السخان المقترحة (kW)"
+                                suffix="kW"
+                                defaultValue={input.heaterCapacityKw || quote.metrics.suggestedHeaterKw}
+                                step="1"
+                                onChange={(value) => update('heaterCapacityKw', value)}
+                              />
+                              <p className="mt-1 text-[10px] text-muted">
+                                اقتراح تقريبي: {quote.metrics.suggestedHeaterKw || 0} kW (حسب الحجم {formatQty(quote.metrics.volume)} م³ ومساحة السطح {formatQty(quote.metrics.waterSurface)} م²). يمكنك تعديله.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 )}
@@ -675,6 +743,12 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                         <p className="text-muted">التصريف المطلوب</p>
                         <p className="mt-1 font-bold text-navy-900">{formatQty(quote.metrics.requiredFlow)} م³/س</p>
                       </div>
+                      {input.circulationSystem === 'overflow' && (
+                        <div className="col-span-2 sm:col-span-4">
+                          <p className="text-muted">خزان توازن (10%):</p>
+                          <p className="mt-1 font-bold text-navy-900">{formatQty(quote.metrics.balanceTankVolume)} م³ (تقريبي)</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
