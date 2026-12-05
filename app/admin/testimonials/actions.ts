@@ -1,9 +1,11 @@
 // app/admin/testimonials/actions.ts
 'use server';
 import { createAdminClient } from '@/lib/supabase/server';
-import { revalidatePath } from 'next/cache';
+import { requireContentEditor } from '@/lib/auth/require-admin';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function createTestimonialAction(formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('testimonials').insert({
     client_name: String(formData.get('client_name') || ''),
@@ -16,9 +18,11 @@ export async function createTestimonialAction(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/testimonials');
   revalidatePath('/');
+  revalidateTag('public', 'max');
 }
 
 export async function updateTestimonialAction(id: string, formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('testimonials').update({
     client_name: String(formData.get('client_name') || ''),
@@ -31,12 +35,15 @@ export async function updateTestimonialAction(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/testimonials');
   revalidatePath('/');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteTestimonialAction(id: string) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('testimonials').delete().eq('id', id);
   if (error) throw new Error(error.message);
   revalidatePath('/admin/testimonials');
   revalidatePath('/');
+  revalidateTag('public', 'max');
 }

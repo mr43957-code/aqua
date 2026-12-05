@@ -1,9 +1,11 @@
 // app/admin/stats/actions.ts
 'use server';
 import { createAdminClient } from '@/lib/supabase/server';
-import { revalidatePath } from 'next/cache';
+import { requireContentEditor } from '@/lib/auth/require-admin';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function updateStatAction(id: string, formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('stats').update({
     label: String(formData.get('label') || ''),
@@ -14,9 +16,11 @@ export async function updateStatAction(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/stats');
   revalidatePath('/');
+  revalidateTag('public', 'max');
 }
 
 export async function createStatAction(formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('stats').insert({
     label: String(formData.get('label') || ''),
@@ -27,12 +31,15 @@ export async function createStatAction(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/stats');
   revalidatePath('/');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteStatAction(id: string) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('stats').delete().eq('id', id);
   if (error) throw new Error(error.message);
   revalidatePath('/admin/stats');
   revalidatePath('/');
+  revalidateTag('public', 'max');
 }

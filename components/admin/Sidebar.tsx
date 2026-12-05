@@ -92,7 +92,6 @@ const navGroups: { title: string; items: NavItem[] }[] = [
 
 export default function Sidebar({
   siteSettings,
-  notifications = 0,
   chatBadges,
 }: {
   siteSettings?: { site_name?: string | null; site_logo_url?: string | null };

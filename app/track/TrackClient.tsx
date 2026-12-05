@@ -1,7 +1,6 @@
 // app/track/TrackClient.tsx — Client Component فقط
 'use client';
 import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
 import { Search, Package, Clock, CheckCircle, Truck, XCircle, AlertCircle } from 'lucide-react';
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: React.ReactNode; step: number }> = {
@@ -14,22 +13,35 @@ const STATUS_MAP: Record<string, { label: string; color: string; icon: React.Rea
 const STEPS = ['new', 'processing', 'shipped', 'completed'];
 
 export default function TrackClient() {
-  const [query, setQuery]   = useState('');
+  const [orderNumber, setOrderNumber] = useState('');
+  const [phone, setPhone] = useState('');
   const [order, setOrder]   = useState<any>(null);
   const [error, setError]   = useState('');
   const [loading, setLoading] = useState(false);
 
   const search = async () => {
-    if (!query.trim()) return;
+    if (!orderNumber.trim() || !phone.trim()) {
+      setError('يرجى إدخال رقم الطلب ورقم الهاتف معًا.');
+      return;
+    }
     setLoading(true); setError(''); setOrder(null);
-    const supabase = createClient();
-    const { data } = await supabase.from('orders')
-      .select('*, items:order_items(*)')
-      .or(`order_number.eq.${query.trim()},customer_phone.eq.${query.trim()}`)
-      .order('created_at', { ascending: false }).limit(1).single();
-    setLoading(false);
-    if (!data) setError('لم يُعثر على طلب. تأكد من رقم الطلب أو الهاتف.');
-    else setOrder(data);
+    try {
+      const res = await fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber: orderNumber.trim(), phone: phone.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json?.error || 'لم يُعثر على طلب. تأكد من رقم الطلب ورقم الهاتف.');
+      } else {
+        setOrder(json.order);
+      }
+    } catch {
+      setError('تعذّر الاتصال بالخادم، حاول مرة أخرى.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const status = order ? (STATUS_MAP[order.status] ?? STATUS_MAP.new) : null;
@@ -41,16 +53,23 @@ export default function TrackClient() {
           <Package className="w-8 h-8 text-primary-600" />
         </div>
         <h1 className="text-2xl font-bold text-gray-900">تتبع طلبك</h1>
-        <p className="text-gray-500 mt-1 text-sm">أدخل رقم الطلب أو رقم هاتفك لمعرفة حالة طلبك</p>
+        <p className="text-gray-500 mt-1 text-sm">أدخل رقم الطلب ورقم الهاتف لمعرفة حالة طلبك</p>
       </div>
 
-      <div className="flex gap-2 mb-8">
-        <input value={query} onChange={(e) => setQuery(e.target.value)}
+      <div className="flex flex-col sm:flex-row gap-2 mb-8">
+        <input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search()}
-          placeholder="رقم الطلب (ORD-...) أو رقم الهاتف..."
+          placeholder="رقم الطلب (ORD-...)"
+          autoComplete="off"
+          className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        <input value={phone} onChange={(e) => setPhone(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && search()}
+          placeholder="رقم الهاتف"
+          inputMode="tel"
+          autoComplete="tel"
           className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
         <button onClick={search} disabled={loading} aria-label="تتبع الطلب"
-          className="bg-primary-600 hover:bg-primary-700 text-white px-5 py-3 rounded-xl transition disabled:opacity-60 flex items-center gap-2">
+          className="bg-primary-600 hover:bg-primary-700 text-white px-5 py-3 rounded-xl transition disabled:opacity-60 flex items-center justify-center gap-2">
           {loading
             ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
             : <Search className="w-5 h-5" />}

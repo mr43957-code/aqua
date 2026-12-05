@@ -2,11 +2,13 @@
 'use server';
 
 import { createAdminClient } from '@/lib/supabase/server';
+import { requireContentEditor } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { uniqueSlug } from '@/lib/utils/helpers';
 import { logActivity } from '@/lib/utils/logger';
 
 export async function createProjectAction(formData: FormData) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const title = String(formData.get('title') || '');
 
@@ -30,7 +32,7 @@ export async function createProjectAction(formData: FormData) {
   }).select().single();
 
   if (error) throw new Error(error.message);
-  await logActivity({ action: 'إضافة مشروع جديد', entityType: 'projects', entityId: data?.id, entityLabel: title, severity: 'info' });
+  await logActivity({ userId: ctx.userId, action: 'إضافة مشروع جديد', entityType: 'projects', entityId: data?.id, entityLabel: title, severity: 'info' });
 
   revalidatePath('/admin/projects');
   revalidatePath('/projects');
@@ -39,6 +41,7 @@ export async function createProjectAction(formData: FormData) {
 }
 
 export async function updateProjectAction(id: string, formData: FormData) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const title = String(formData.get('title') || '');
 
@@ -62,7 +65,7 @@ export async function updateProjectAction(id: string, formData: FormData) {
   }).eq('id', id);
 
   if (error) throw new Error(error.message);
-  await logActivity({ action: 'تعديل مشروع', entityType: 'projects', entityId: id, entityLabel: title, severity: 'info' });
+  await logActivity({ userId: ctx.userId, action: 'تعديل مشروع', entityType: 'projects', entityId: id, entityLabel: title, severity: 'info' });
 
   revalidatePath('/admin/projects');
   revalidatePath('/projects');
@@ -71,10 +74,11 @@ export async function updateProjectAction(id: string, formData: FormData) {
 }
 
 export async function deleteProjectAction(id: string) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('projects').delete().eq('id', id);
   if (error) throw new Error(error.message);
-  await logActivity({ action: 'حذف مشروع', entityType: 'projects', entityId: id, severity: 'warning' });
+  await logActivity({ userId: ctx.userId, action: 'حذف مشروع', entityType: 'projects', entityId: id, severity: 'warning' });
 
   revalidatePath('/admin/projects');
   revalidatePath('/projects');

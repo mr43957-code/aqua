@@ -225,9 +225,11 @@ async function fetchProductsPageData(category?: string, brand?: string, q?: stri
   };
 }
 export const getProductsPageData = (category?: string, brand?: string, q?: string) => {
+  // لا نُخزّن نتائج البحث النصي: مفاتيح غير محدودة وقد تلوّث الكاش
+  if (q && q.trim()) return fetchProductsPageData(category, brand, q.trim());
   const cached = unstable_cache(
-    () => fetchProductsPageData(category, brand, q),
-    ['public-products', category ?? '', brand ?? '', q ?? ''],
+    () => fetchProductsPageData(category, brand, undefined),
+    ['public-products', category ?? '', brand ?? ''],
     { revalidate: REVALIDATE, tags: TAGS }
   );
   return cached();
@@ -339,10 +341,6 @@ async function fetchSearchPageData(query?: string) {
   };
 }
 export const getSearchPageData = (query?: string) => {
-  const cached = unstable_cache(
-    () => fetchSearchPageData(query),
-    ['public-search', query ?? ''],
-    { revalidate: REVALIDATE, tags: TAGS }
-  );
-  return cached();
+  // البحث لا يُخزَّن: كل استعلام مفتاح مختلف، والتخزين يستهلك الذاكرة بلا فائدة
+  return fetchSearchPageData(query);
 };

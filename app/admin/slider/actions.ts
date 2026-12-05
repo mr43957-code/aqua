@@ -2,9 +2,11 @@
 'use server';
 
 import { createAdminClient } from '@/lib/supabase/server';
+import { requireContentEditor } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function updateSliderSettingsAction(sliderId: string, formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin
     .from('sliders')
@@ -24,6 +26,7 @@ export async function updateSliderSettingsAction(sliderId: string, formData: For
 }
 
 export async function createSlideAction(sliderId: string, formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { count } = await admin.from('slider_items').select('*', { count: 'exact', head: true }).eq('slider_id', sliderId);
 
@@ -47,6 +50,7 @@ export async function createSlideAction(sliderId: string, formData: FormData) {
 }
 
 export async function updateSlideAction(id: string, formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin
     .from('slider_items')
@@ -69,6 +73,7 @@ export async function updateSlideAction(id: string, formData: FormData) {
 }
 
 export async function deleteSlideAction(id: string) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('slider_items').delete().eq('id', id);
   if (error) throw new Error(error.message);
@@ -78,6 +83,7 @@ export async function deleteSlideAction(id: string) {
 }
 
 export async function reorderSlidesAction(orderedIds: string[]) {
+  await requireContentEditor();
   const admin = createAdminClient();
   await Promise.all(
     orderedIds.map((id, idx) => admin.from('slider_items').update({ sort_order: idx }).eq('id', id))

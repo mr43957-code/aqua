@@ -1,16 +1,13 @@
 // app/admin/site-builder/actions.ts
 'use server';
 
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
+import { requireManager } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
 
 export async function saveSiteSettingsAction(formData: FormData) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from('admin_profiles').select('full_name').eq('id', user.id).single()
-    : { data: null };
+  const ctx = await requireManager();
 
   const admin = createAdminClient();
   const entries = Array.from(formData.entries()).filter(([key]) => key !== 'page');
@@ -30,8 +27,8 @@ export async function saveSiteSettingsAction(formData: FormData) {
   }
 
   await logActivity({
-    userId: user?.id,
-    userName: profile?.full_name,
+    userId: ctx.userId,
+    userName: ctx.fullName ?? undefined,
     action: 'تحديث إعدادات الموقع من Site Builder',
     entityType: 'site_settings',
     newData: Object.fromEntries(entries),

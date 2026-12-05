@@ -1,5 +1,6 @@
 // app/products/[slug]/page.tsx
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -12,13 +13,13 @@ import { CheckCircle, ArrowRight, Package } from 'lucide-react';
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function getProduct(slug: string) {
+const getProduct = cache(async (slug: string) => {
   try {
     const supabase = await createClient();
     const { data } = await supabase.from('products').select('*, category:product_categories(*), brand:brands(*)').eq('slug', slug).single();
     return data;
   } catch { return null; }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -37,7 +38,11 @@ export default async function ProductDetailPage({ params }: Props) {
   const product = await getProduct(slug);
   if (!product || !product.is_published) notFound();
 
-  try { createAdminClient().from('products').update({ views_count: (product.views_count ?? 0) + 1 }).eq('id', product.id).then(() => {}); } catch {}
+  void (async () => {
+    try {
+      await createAdminClient().from('products').update({ views_count: (product.views_count ?? 0) + 1 }).eq('id', product.id);
+    } catch {}
+  })();
 
   const gallery: string[] = Array.isArray(product.gallery) ? product.gallery : [];
   const price = product.sale_price ?? product.price;

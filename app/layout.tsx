@@ -1,6 +1,7 @@
 // app/layout.tsx — Root Layout
 import type { Metadata } from 'next';
 import type { Viewport } from 'next';
+import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import './globals.css';
 import { Toaster } from 'sonner';
 import PageTransition from '@/components/public/PageTransition';
@@ -73,8 +74,19 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-const FONT_URL =
-  'https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap';
+const displayFont = Alexandria({
+  subsets: ['arabic', 'latin'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+const bodyFont = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic', 'latin'],
+  // 300 غير مستخدم في الواجهة (لا يوجد font-light) — نستبعد الوزن لتقليل ملفات الخطوط
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   let siteName = 'أكوا فيجن';
@@ -110,12 +122,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   };
 
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" className={`${displayFont.variable} ${bodyFont.variable}`}>
       <head>
         <meta name="google-site-verification" content="iT_uaGzQ0CXsmwK9BOG30RXbe4M6xNpOH_lJnBpnoR8" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href={FONT_URL} rel="stylesheet" />
         <JsonLd data={organizationLd} />
         <JsonLd data={webSiteLd} />
       </head>

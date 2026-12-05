@@ -1,11 +1,13 @@
 // app/admin/theme-builder/actions.ts
 'use server';
 
-import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { revalidatePath } from 'next/cache';
+import { createAdminClient } from '@/lib/supabase/server';
+import { requireManager } from '@/lib/auth/require-admin';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
 
 export async function createThemeAction(formData: FormData) {
+  await requireManager();
   const admin = createAdminClient();
   const { error } = await admin.from('theme_settings').insert({
     name: String(formData.get('name') || 'ثيم جديد'),
@@ -25,6 +27,7 @@ export async function createThemeAction(formData: FormData) {
 }
 
 export async function updateThemeAction(id: string, formData: FormData) {
+  await requireManager();
   const admin = createAdminClient();
   const { error } = await admin
     .from('theme_settings')
@@ -45,12 +48,12 @@ export async function updateThemeAction(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath('/', 'layout');
+  revalidateTag('public', 'max');
   revalidatePath('/admin/theme-builder');
 }
 
 export async function activateThemeAction(id: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const ctx = await requireManager();
 
   const admin = createAdminClient();
   // Deactivate all, then activate the chosen one
@@ -59,7 +62,7 @@ export async function activateThemeAction(id: string) {
   if (error) throw new Error(error.message);
 
   await logActivity({
-    userId: user?.id,
+    userId: ctx.userId,
     action: 'تفعيل ثيم جديد',
     entityType: 'theme_settings',
     entityId: id,
@@ -67,10 +70,12 @@ export async function activateThemeAction(id: string) {
   });
 
   revalidatePath('/', 'layout');
+  revalidateTag('public', 'max');
   revalidatePath('/admin/theme-builder');
 }
 
 export async function deleteThemeAction(id: string) {
+  await requireManager();
   const admin = createAdminClient();
   const { error } = await admin.from('theme_settings').delete().eq('id', id);
   if (error) throw new Error(error.message);

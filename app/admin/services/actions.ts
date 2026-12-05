@@ -1,18 +1,15 @@
 // app/admin/services/actions.ts
 'use server';
 
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
+import { requireContentEditor } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { uniqueSlug } from '@/lib/utils/helpers';
 import { logActivity } from '@/lib/utils/logger';
 
 async function currentUser() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from('admin_profiles').select('full_name').eq('id', user.id).single()
-    : { data: null };
-  return { id: user?.id, name: profile?.full_name };
+  const ctx = await requireContentEditor();
+  return { id: ctx.userId, name: ctx.fullName ?? undefined };
 }
 
 export async function createServiceAction(formData: FormData) {

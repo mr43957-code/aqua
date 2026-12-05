@@ -1,18 +1,15 @@
 // app/admin/users/actions.ts
 'use server';
 
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
+import { requireSuperAdmin, isAdminRole } from '@/lib/auth/require-admin';
 import { revalidatePath } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
 
 // Only super_admin can manage users (enforced again here, in addition to RLS)
 async function assertSuperAdmin() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('غير مخوّل');
-  const { data: profile } = await supabase.from('admin_profiles').select('role').eq('id', user.id).single();
-  if (profile?.role !== 'super_admin') throw new Error('هذا الإجراء متاح فقط لمدير النظام (Super Admin)');
-  return user;
+  const ctx = await requireSuperAdmin();
+  return { id: ctx.userId };
 }
 
 export async function inviteUserAction(formData: FormData) {
@@ -23,6 +20,8 @@ export async function inviteUserAction(formData: FormData) {
   const fullName = String(formData.get('full_name') || '');
   const role = String(formData.get('role') || 'viewer');
   const password = String(formData.get('password') || '');
+
+  if (!isAdminRole(role)) throw new Error('الدور غير صالح');
 
   if (!email || !password || password.length < 8) {
     throw new Error('يرجى إدخال بريد إلكتروني وكلمة مرور لا تقل عن 8 أحرف');
@@ -66,6 +65,8 @@ export async function updateUserRoleAction(userId: string, formData: FormData) {
 
   const role = String(formData.get('role') || 'viewer');
   const isActive = formData.get('is_active') === 'on';
+
+  if (!isAdminRole(role)) throw new Error('الدور غير صالح');
 
   const { error } = await admin
     .from('admin_profiles')

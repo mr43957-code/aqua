@@ -7,7 +7,7 @@ import { formatDate } from '@/lib/utils/helpers';
 import Link from 'next/link';
 import {
   Wrench, Package, FolderOpen, FileText, ShoppingCart, MessageSquare,
-  FileQuestion, Eye, TrendingUp, Activity, ArrowLeft
+  FileQuestion, Eye, Activity, ArrowLeft
 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,6 @@ export default async function AdminDashboardPage() {
     { count: ordersCount },
     { count: newOrdersCount },
     { count: contactsCount },
-    { count: unreadContactsCount },
     { count: quotesCount },
     { data: recentOrders },
     { data: recentActivity },
@@ -35,7 +34,6 @@ export default async function AdminDashboardPage() {
     supabase.from('orders').select('*', { count: 'exact', head: true }),
     supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'new'),
     supabase.from('contacts').select('*', { count: 'exact', head: true }),
-    supabase.from('contacts').select('*', { count: 'exact', head: true }).eq('status', 'unread'),
     supabase.from('quotes').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(5),
     supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(8),

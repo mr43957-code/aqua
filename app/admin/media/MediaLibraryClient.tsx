@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FormField, Input } from '@/components/ui/Input';
-import { Upload, Search, Trash2, FileText, Video, File as FileIcon, Edit, Copy } from 'lucide-react';
+import { Upload, Search, Trash2, Video, File as FileIcon, Edit, Copy } from 'lucide-react';
 import { formatFileSize, formatDate } from '@/lib/utils/helpers';
 import Image from 'next/image';
 import { clsx } from 'clsx';
