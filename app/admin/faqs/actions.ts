@@ -1,9 +1,11 @@
 // app/admin/faqs/actions.ts
 'use server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { requireContentEditor } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function createFaqAction(formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('faqs').insert({
     question: String(formData.get('question') || ''),
@@ -18,6 +20,7 @@ export async function createFaqAction(formData: FormData) {
 }
 
 export async function updateFaqAction(id: string, formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('faqs').update({
     question: String(formData.get('question') || ''),
@@ -32,6 +35,7 @@ export async function updateFaqAction(id: string, formData: FormData) {
 }
 
 export async function deleteFaqAction(id: string) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('faqs').delete().eq('id', id);
   if (error) throw new Error(error.message);

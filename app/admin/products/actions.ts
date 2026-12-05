@@ -2,12 +2,14 @@
 'use server';
 
 import { createAdminClient } from '@/lib/supabase/server';
+import { requireContentEditor } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { uniqueSlug } from '@/lib/utils/helpers';
 import { logActivity } from '@/lib/utils/logger';
 
 // ===== PRODUCTS =====
 export async function createProductAction(formData: FormData) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const name = String(formData.get('name') || '');
   const gallery = String(formData.get('gallery') || '[]');
@@ -34,7 +36,7 @@ export async function createProductAction(formData: FormData) {
   }).select().single();
 
   if (error) throw new Error(error.message);
-  await logActivity({ action: 'إضافة منتج جديد', entityType: 'products', entityId: data?.id, entityLabel: name, severity: 'info' });
+  await logActivity({ userId: ctx.userId, action: 'إضافة منتج جديد', entityType: 'products', entityId: data?.id, entityLabel: name, severity: 'info' });
 
   revalidatePath('/admin/products');
   revalidatePath('/products');
@@ -43,6 +45,7 @@ export async function createProductAction(formData: FormData) {
 }
 
 export async function updateProductAction(id: string, formData: FormData) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const gallery = String(formData.get('gallery') || '[]');
   const name = String(formData.get('name') || '');
@@ -69,7 +72,7 @@ export async function updateProductAction(id: string, formData: FormData) {
   }).eq('id', id);
 
   if (error) throw new Error(error.message);
-  await logActivity({ action: 'تعديل منتج', entityType: 'products', entityId: id, entityLabel: name, severity: 'info' });
+  await logActivity({ userId: ctx.userId, action: 'تعديل منتج', entityType: 'products', entityId: id, entityLabel: name, severity: 'info' });
 
   revalidatePath('/admin/products');
   revalidatePath('/products');
@@ -78,10 +81,11 @@ export async function updateProductAction(id: string, formData: FormData) {
 }
 
 export async function deleteProductAction(id: string) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('products').delete().eq('id', id);
   if (error) throw new Error(error.message);
-  await logActivity({ action: 'حذف منتج', entityType: 'products', entityId: id, severity: 'warning' });
+  await logActivity({ userId: ctx.userId, action: 'حذف منتج', entityType: 'products', entityId: id, severity: 'warning' });
 
   revalidatePath('/admin/products');
   revalidatePath('/products');
@@ -91,6 +95,7 @@ export async function deleteProductAction(id: string) {
 
 // ===== CATEGORIES =====
 export async function createCategoryAction(formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const name = String(formData.get('name') || '');
   const { error } = await admin.from('product_categories').insert({
@@ -104,17 +109,22 @@ export async function createCategoryAction(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/products');
   revalidatePath('/products');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteCategoryAction(id: string) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('product_categories').delete().eq('id', id);
   if (error) throw new Error(error.message);
   revalidatePath('/admin/products');
+  revalidatePath('/products');
+  revalidateTag('public', 'max');
 }
 
 // ===== BRANDS =====
 export async function createBrandAction(formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const name = String(formData.get('name') || '');
   const { error } = await admin.from('brands').insert({
@@ -125,11 +135,16 @@ export async function createBrandAction(formData: FormData) {
   });
   if (error) throw new Error(error.message);
   revalidatePath('/admin/products');
+  revalidatePath('/products');
+  revalidateTag('public', 'max');
 }
 
 export async function deleteBrandAction(id: string) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('brands').delete().eq('id', id);
   if (error) throw new Error(error.message);
   revalidatePath('/admin/products');
+  revalidatePath('/products');
+  revalidateTag('public', 'max');
 }

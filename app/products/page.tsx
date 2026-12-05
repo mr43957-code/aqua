@@ -1,6 +1,7 @@
 // app/products/page.tsx
 import { getProductsPageData } from '@/lib/actions/public-data';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
@@ -57,14 +58,14 @@ export default async function ProductsPage({
                   <div className="mb-5">
                     <h2 className="font-bold text-gray-800 mb-3 text-sm">التصنيفات</h2>
                     <div className="space-y-1">
-                      <a href="/products" className={`block px-3 py-2 rounded-lg text-sm transition ${!sp.category ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
+                      <Link href="/products" className={`block px-3 py-2 rounded-lg text-sm transition ${!sp.category ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
                         الكل ({products.length})
-                      </a>
+                      </Link>
                       {categories.map((c) => (
-                        <a key={c.id} href={`/products?category=${c.id}`}
+                        <Link key={c.id} href={`/products?category=${c.id}`}
                           className={`block px-3 py-2 rounded-lg text-sm transition ${sp.category === c.id ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
                           {c.name}
-                        </a>
+                        </Link>
                       ))}
                     </div>
                   </div>
@@ -74,18 +75,18 @@ export default async function ProductsPage({
                     <h2 className="font-bold text-gray-800 mb-3 text-sm">العلامة التجارية</h2>
                     <div className="space-y-1">
                       {brands.map((b) => (
-                        <a key={b.id} href={`/products?brand=${b.id}`}
+                        <Link key={b.id} href={`/products?brand=${b.id}`}
                           className={`block px-3 py-2 rounded-lg text-sm transition ${sp.brand === b.id ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'}`}>
                           {b.name}
-                        </a>
+                        </Link>
                       ))}
                     </div>
                   </div>
                 )}
                 {hasFilters && (
-                  <a href="/products" className="block mt-4 text-center text-xs text-red-500 hover:text-red-700 transition font-medium">
+                  <Link href="/products" className="block mt-4 text-center text-xs text-red-500 hover:text-red-700 transition font-medium">
                     ✕ إزالة الفلاتر
-                  </a>
+                  </Link>
                 )}
               </div>
             </aside>
@@ -116,7 +117,7 @@ export default async function ProductsPage({
               <div className="text-center py-16">
                 <Package className="w-12 h-12 text-gray-200 mx-auto mb-3" />
                 <p className="text-gray-400">لا توجد منتجات تطابق بحثك.</p>
-                <a href="/products" className="mt-3 inline-block text-primary-600 hover:underline text-sm">عرض الكل</a>
+                <Link href="/products" className="mt-3 inline-block text-primary-600 hover:underline text-sm">عرض الكل</Link>
               </div>
             )}
           </div>

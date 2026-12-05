@@ -5,8 +5,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', 'sans-serif'],
-        display: ['Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', 'sans-serif'],
+        sans: ['var(--font-sans)', 'IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', 'sans-serif'],
+        display: ['var(--font-display)', 'Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', 'sans-serif'],
       },
       colors: {
         primary: {

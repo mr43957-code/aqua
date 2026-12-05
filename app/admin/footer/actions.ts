@@ -2,6 +2,7 @@
 'use server';
 
 import { createAdminClient } from '@/lib/supabase/server';
+import { requireContentEditor } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
 
@@ -12,6 +13,7 @@ async function log(userId: string | undefined, action: string) {
 }
 
 export async function saveFooterColumnAction(formData: FormData) {
+  const ctx = await requireContentEditor();
   const id = String(formData.get('id') || '');
   const payload = {
     title: String(formData.get('title') || 'عمود جديد'),
@@ -27,23 +29,25 @@ export async function saveFooterColumnAction(formData: FormData) {
     const { error } = await admin.from('footer_columns').insert(payload);
     if (error) throw new Error(error.message);
   }
-  await log(undefined, id ? `تعديل عمود فوتر: ${payload.title}` : `إضافة عمود فوتر: ${payload.title}`);
+  await log(ctx.userId, id ? `تعديل عمود فوتر: ${payload.title}` : `إضافة عمود فوتر: ${payload.title}`);
   revalidatePath('/', 'layout');
   revalidateTag('public', 'max');
   revalidatePath('/admin/footer');
 }
 
 export async function deleteFooterColumnAction(id: string) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('footer_columns').delete().eq('id', id);
   if (error) throw new Error(error.message);
-  await log(undefined, `حذف عمود فوتر`);
+  await log(ctx.userId, `حذف عمود فوتر`);
   revalidatePath('/', 'layout');
   revalidateTag('public', 'max');
   revalidatePath('/admin/footer');
 }
 
 export async function saveFooterLinkAction(formData: FormData) {
+  const ctx = await requireContentEditor();
   const id = String(formData.get('id') || '');
   const payload = {
     column_id: String(formData.get('column_id') || ''),
@@ -61,17 +65,18 @@ export async function saveFooterLinkAction(formData: FormData) {
     const { error } = await admin.from('footer_links').insert(payload);
     if (error) throw new Error(error.message);
   }
-  await log(undefined, id ? `تعديل رابط فوتر: ${payload.label}` : `إضافة رابط فوتر: ${payload.label}`);
+  await log(ctx.userId, id ? `تعديل رابط فوتر: ${payload.label}` : `إضافة رابط فوتر: ${payload.label}`);
   revalidatePath('/', 'layout');
   revalidateTag('public', 'max');
   revalidatePath('/admin/footer');
 }
 
 export async function deleteFooterLinkAction(id: string) {
+  const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const { error } = await admin.from('footer_links').delete().eq('id', id);
   if (error) throw new Error(error.message);
-  await log(undefined, `حذف رابط فوتر`);
+  await log(ctx.userId, `حذف رابط فوتر`);
   revalidatePath('/', 'layout');
   revalidateTag('public', 'max');
   revalidatePath('/admin/footer');

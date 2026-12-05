@@ -1,7 +1,7 @@
 // app/admin/stats/StatsManagerClient.tsx
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { createStatAction, updateStatAction, deleteStatAction } from './actions';
 import { toast } from 'sonner';
 import Button from '@/components/ui/Button';

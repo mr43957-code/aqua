@@ -1,5 +1,6 @@
 // app/blog/[slug]/page.tsx
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -12,7 +13,7 @@ import { formatDateShort } from '@/lib/utils/helpers';
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function getArticle(slug: string) {
+const getArticle = cache(async (slug: string) => {
   try {
     const supabase = await createClient();
     const { data } = await supabase.from('articles')
@@ -20,7 +21,7 @@ async function getArticle(slug: string) {
       .eq('slug', slug).single();
     return data;
   } catch { return null; }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -39,7 +40,11 @@ export default async function ArticleDetailPage({ params }: Props) {
   const article = await getArticle(slug);
   if (!article || !article.is_published) notFound();
 
-  try { createAdminClient().from('articles').update({ views_count: (article.views_count ?? 0) + 1 }).eq('id', article.id).then(() => {}); } catch {}
+  void (async () => {
+    try {
+      await createAdminClient().from('articles').update({ views_count: (article.views_count ?? 0) + 1 }).eq('id', article.id);
+    } catch {}
+  })();
 
   // مقالات ذات صلة
   let related: any[] = [];

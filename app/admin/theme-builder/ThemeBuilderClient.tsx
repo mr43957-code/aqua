@@ -23,7 +23,7 @@ export default function ThemeBuilderClient({ themes }: { themes: ThemeSetting[] 
       try {
         await activateThemeAction(id);
         toast.success('تم تفعيل الثيم — سينعكس فوراً على الموقع');
-      } catch (err) {
+      } catch {
         toast.error('فشل تفعيل الثيم');
       }
     });

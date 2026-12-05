@@ -9,7 +9,7 @@ import Modal from '@/components/ui/Modal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FormField, Input } from '@/components/ui/Input';
 import ImageUpload from '@/components/admin/ImageUpload';
-import { Plus, Edit, Trash2, Globe, GripVertical } from 'lucide-react';
+import { Plus, Edit, Trash2, Globe } from 'lucide-react';
 import Image from 'next/image';
 import { clsx } from 'clsx';
 

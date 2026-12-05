@@ -1,13 +1,13 @@
 // app/admin/backgrounds/actions.ts
 'use server';
 
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
+import { requireContentEditor } from '@/lib/auth/require-admin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { logActivity } from '@/lib/utils/logger';
 
 export async function updateBackgroundAction(pageKey: string, formData: FormData) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const ctx = await requireContentEditor();
 
   const admin = createAdminClient();
   const { error } = await admin
@@ -32,7 +32,7 @@ export async function updateBackgroundAction(pageKey: string, formData: FormData
   if (error) throw new Error(error.message);
 
   await logActivity({
-    userId: user?.id,
+    userId: ctx.userId,
     action: `تحديث خلفية صفحة: ${pageKey}`,
     entityType: 'page_backgrounds',
     entityId: pageKey,
@@ -46,6 +46,7 @@ export async function updateBackgroundAction(pageKey: string, formData: FormData
 }
 
 export async function createCustomBackgroundSlotAction(formData: FormData) {
+  await requireContentEditor();
   const admin = createAdminClient();
   const pageKey = String(formData.get('page_key') || '');
   const pageLabel = String(formData.get('page_label') || pageKey);

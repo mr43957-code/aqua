@@ -1,5 +1,6 @@
 // app/services/[slug]/page.tsx
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -10,13 +11,13 @@ import { ArrowRight } from 'lucide-react';
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function getService(slug: string) {
+const getService = cache(async (slug: string) => {
   try {
     const supabase = await createClient();
     const { data } = await supabase.from('services').select('*').eq('slug', slug).single();
     return data;
   } catch { return null; }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -35,7 +36,11 @@ export default async function ServiceDetailPage({ params }: Props) {
   const service = await getService(slug);
   if (!service || !service.is_published) notFound();
 
-  try { createAdminClient().from('services').update({ views_count: (service.views_count ?? 0) + 1 }).eq('id', service.id).then(() => {}); } catch {}
+  void (async () => {
+    try {
+      await createAdminClient().from('services').update({ views_count: (service.views_count ?? 0) + 1 }).eq('id', service.id);
+    } catch {}
+  })();
 
   const features: string[] = Array.isArray(service.features) ? service.features : [];
 

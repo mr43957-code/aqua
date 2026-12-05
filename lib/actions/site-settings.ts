@@ -1,8 +1,9 @@
 // lib/actions/site-settings.ts
 'use server';
 
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
-import { revalidatePath } from 'next/cache';
+import { requireManager } from '@/lib/auth/require-admin';
 import { logActivity } from '@/lib/utils/logger';
 import type { SiteSettings } from '@/types';
 
@@ -16,10 +17,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
 // Update multiple settings at once
 export async function updateSiteSettings(
-  settings: Record<string, string>,
-  userId?: string,
-  userName?: string
+  settings: Record<string, string>
 ): Promise<{ success: boolean; error?: string }> {
+  const ctx = await requireManager();
   const supabase = createAdminClient();
   
   const updates = Object.entries(settings).map(([key, value]) =>
@@ -37,7 +37,8 @@ export async function updateSiteSettings(
   }
 
   await logActivity({
-    userId, userName,
+    userId: ctx.userId,
+    userName: ctx.fullName ?? undefined,
     action: 'تحديث إعدادات الموقع',
     entityType: 'site_settings',
     newData: settings,
@@ -45,6 +46,7 @@ export async function updateSiteSettings(
   });
 
   revalidatePath('/', 'layout');
+  revalidateTag('public', 'max');
   revalidatePath('/admin/site-builder');
   
   return { success: true };
@@ -66,6 +68,7 @@ export async function updateTheme(
   themeId: string,
   updates: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
+  await requireManager();
   const supabase = createAdminClient();
   
   const { error } = await supabase
@@ -76,6 +79,7 @@ export async function updateTheme(
   if (error) return { success: false, error: error.message };
 
   revalidatePath('/', 'layout');
+  revalidateTag('public', 'max');
   return { success: true };
 }
 
@@ -95,6 +99,7 @@ export async function updatePageBackground(
   pageKey: string,
   updates: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
+  await requireManager();
   const supabase = createAdminClient();
   
   const { error } = await supabase
@@ -105,5 +110,6 @@ export async function updatePageBackground(
   if (error) return { success: false, error: error.message };
   
   revalidatePath('/');
+  revalidateTag('public', 'max');
   return { success: true };
 }

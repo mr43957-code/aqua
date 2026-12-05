@@ -1,5 +1,6 @@
 // app/projects/[slug]/page.tsx
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -13,13 +14,13 @@ import JsonLd from '@/components/public/JsonLd';
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function getProject(slug: string) {
+const getProject = cache(async (slug: string) => {
   try {
     const supabase = await createClient();
     const { data } = await supabase.from('projects').select('*, service:services(title)').eq('slug', slug).single();
     return data;
   } catch { return null; }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -33,7 +34,11 @@ export default async function ProjectDetailPage({ params }: Props) {
   const project = await getProject(slug);
   if (!project || !project.is_published) notFound();
 
-  try { createAdminClient().from('projects').update({ views_count: (project.views_count ?? 0) + 1 }).eq('id', project.id).then(() => {}); } catch {}
+  void (async () => {
+    try {
+      await createAdminClient().from('projects').update({ views_count: (project.views_count ?? 0) + 1 }).eq('id', project.id);
+    } catch {}
+  })();
 
   const gallery: string[] = Array.isArray(project.gallery) ? project.gallery : [];
 

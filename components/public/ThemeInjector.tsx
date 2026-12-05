@@ -3,13 +3,6 @@
 // يستخدم getActiveTheme المخزّنة (بدون كوكيز) — لا تجعل الصفحة ديناميكية
 import { getActiveTheme } from '@/lib/actions/public-data';
 
-function hexToRgb(hex: string) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `${r} ${g} ${b}`;
-}
-
 function generateShades(hex: string): Record<number, string> {
   if (!hex || !hex.startsWith('#') || hex.length < 7) hex = '#0a8acc';
   const r = parseInt(hex.slice(1, 3), 16);

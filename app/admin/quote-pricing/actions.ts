@@ -3,36 +3,21 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
+import { requireManager } from '@/lib/auth/require-admin';
 import { logActivity } from '@/lib/utils/logger';
 import { QUOTE_PRICING_KEY, parseQuotePricing } from '@/lib/quote/pricing';
 import type { QuotePricing } from '@/lib/quote/types';
 
 async function requirePricingEditor() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
-
-  const { data: profile } = await supabase
-    .from('admin_profiles')
-    .select('role, full_name')
-    .eq('id', user.id)
-    .single();
-
-  if (!profile || !['super_admin', 'admin'].includes(profile.role)) {
-    throw new Error('هذه الصفحة متاحة للمسؤول (Admin) فقط.');
-  }
-
-  return { user, profile };
+  return requireManager();
 }
 
 export async function saveQuotePricingAction(
   input: unknown
 ): Promise<{ success: boolean; error?: string; pricing?: QuotePricing }> {
   try {
-    const { user, profile } = await requirePricingEditor();
+    const ctx = await requirePricingEditor();
 
     const pricing = parseQuotePricing(input);
     pricing.updatedAt = new Date().toISOString();
@@ -56,8 +41,8 @@ export async function saveQuotePricingAction(
     }
 
     await logActivity({
-      userId: user.id,
-      userName: profile.full_name ?? user.email ?? null,
+      userId: ctx.userId,
+      userName: ctx.fullName ?? null,
       action: pricing.enabled ? 'تحديث وتفعيل أسعار حاسبة المقاسات' : 'تحديث أسعار حاسبة المقاسات (غير مفعّلة)',
       entityType: 'site_settings',
       entityId: QUOTE_PRICING_KEY,

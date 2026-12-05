@@ -50,7 +50,7 @@ html {
     color: var(--ink);
   }
   h1, h2, h3, h4, .font-display {
-    font-family: 'Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    font-family: var(--font-display), 'Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   }
   :focus-visible {
     outline: 2px solid var(--aqua);
@@ -78,21 +78,21 @@ html {
     padding-block: clamp(3rem, 6vw, 6rem);
   }
   .display-xl {
-    font-family: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+    font-family: var(--font-display), 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
     font-size: clamp(2.8rem, 7.2vw, 7rem);
     line-height: 1.06;
     letter-spacing: -0.045em;
     font-weight: 700;
   }
   .display-lg {
-    font-family: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+    font-family: var(--font-display), 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
     font-size: clamp(2.15rem, 4.7vw, 4.8rem);
     line-height: 1.12;
     letter-spacing: -0.035em;
     font-weight: 700;
   }
   .display-md {
-    font-family: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+    font-family: var(--font-display), 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
     font-size: clamp(1.7rem, 3vw, 3rem);
     line-height: 1.2;
     letter-spacing: -0.025em;
@@ -107,7 +107,7 @@ html {
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
-    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-family: var(--font-sans), 'IBM Plex Sans Arabic', sans-serif;
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.16em;
