@@ -2,7 +2,7 @@
 // حاسبة مقاسات وعرض سعر لحظي — تعرض الكميات دائماً، والأرقام فقط عند اعتماد الأسعار من لوحة التحكم.
 'use client';
 
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -14,6 +14,7 @@ import {
   Info,
   Layers,
   Printer,
+  RotateCcw,
   Ruler,
   ShieldCheck,
   Sparkles,
@@ -125,10 +126,34 @@ const initialInput: QuoteInput = {
   notes: '',
 };
 
+const LIMITS = {
+  length: { min: 1, max: 100 },
+  width: { min: 1, max: 100 },
+  shallowDepth: { min: 0.3, max: 10 },
+  deepDepth: { min: 0.3, max: 10 },
+  deckWidth: { min: 0, max: 20 },
+  fenceLength: { min: 0, max: 500 },
+  maintenanceMonths: { min: 1, max: 60 },
+  heaterCapacityKw: { min: 0, max: 1000 },
+} as const;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+function isValidPhone(value: string): boolean {
+  const digits = digitsOnly(value);
+  return digits.length >= 10 && digits.length <= 15;
+}
+
 function NumberField({
   label,
   suffix,
-  defaultValue,
+  value,
   step = '0.1',
   min = 0,
   max,
@@ -136,12 +161,30 @@ function NumberField({
 }: {
   label: string;
   suffix?: string;
-  defaultValue: number;
+  value: number;
   step?: string;
   min?: number;
   max?: number;
   onChange: (value: number) => void;
 }) {
+  const [text, setText] = useState(value ? String(value) : '');
+  const focused = useRef(false);
+
+  // مزامنة القيمة عند تغيّرها من الخارج (مثل تغيير المقاسات أو اقتراح السخان)
+  useEffect(() => {
+    if (!focused.current) setText(value ? String(value) : '');
+  }, [value]);
+
+  const commit = (raw: string) => {
+    if (raw.trim() === '') {
+      onChange(min);
+      return;
+    }
+    const parsed = Number(raw.replace(',', '.'));
+    if (!Number.isFinite(parsed)) return;
+    onChange(clamp(parsed, min, max ?? Number.POSITIVE_INFINITY));
+  };
+
   return (
     <label className="block">
       <span className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-navy-900/70">
@@ -154,10 +197,22 @@ function NumberField({
         min={min}
         max={max}
         step={step}
-        defaultValue={defaultValue || ''}
+        value={text}
         onChange={(event) => {
-          const value = event.target.value === '' ? 0 : Number(event.target.value);
-          onChange(Number.isFinite(value) ? Math.max(min, value) : min);
+          setText(event.target.value);
+          commit(event.target.value);
+        }}
+        onFocus={() => {
+          focused.current = true;
+        }}
+        onBlur={() => {
+          focused.current = false;
+          const parsed = Number(text.replace(',', '.'));
+          const next = Number.isFinite(parsed)
+            ? clamp(parsed, min, max ?? Number.POSITIVE_INFINITY)
+            : min;
+          onChange(next);
+          setText(next ? String(next) : '');
         }}
         placeholder="0"
         className="field"
@@ -189,6 +244,8 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
   const [error, setError] = useState('');
   const [prepared, setPrepared] = useState(false);
   const reduced = useReducedMotion();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstStepRender = useRef(true);
 
   const quote = useMemo(() => calculateQuote(input, pricing), [input, pricing]);
 
@@ -207,24 +264,117 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
     setPrepared(false);
   };
 
+  const chooseService = (service: QuoteServiceType) => {
+    const allowed = ADDONS_BY_SERVICE[service];
+    setInput((prev) => {
+      const addons = { ...prev.addons };
+      (Object.keys(addons) as (keyof QuoteAddons)[]).forEach((key) => {
+        if (!allowed.includes(key)) addons[key] = false;
+      });
+      return { ...prev, serviceType: service, addons };
+    });
+    setError('');
+    setPrepared(false);
+  };
+
+  const chooseHeating = (heatingType: HeatingType) => {
+    setInput((prev) => ({
+      ...prev,
+      heatingType,
+      heaterCapacityKw:
+        heatingType === 'none'
+          ? 0
+          : prev.heaterCapacityKw > 0
+            ? prev.heaterCapacityKw
+            : quote.metrics.suggestedHeaterKw,
+    }));
+    setError('');
+    setPrepared(false);
+  };
+
+  const reset = () => {
+    if (!window.confirm('هل تريد إعادة تعيين الحاسبة والبدء من جديد؟')) return;
+    setInput({ ...initialInput, addons: { ...initialInput.addons } });
+    setStep(0);
+    setError('');
+    setPrepared(false);
+  };
+
+  // نقل التركيز لعنوان الخطوة لتحسين تجربة قارئ الشاشة والتنقل بالكيبورد
+  useEffect(() => {
+    if (firstStepRender.current) {
+      firstStepRender.current = false;
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
   const showConstruction = input.serviceType === 'new_pool';
   const showFinish = input.serviceType === 'new_pool' || input.serviceType === 'renovation';
   const showEquipmentTier = input.serviceType !== 'maintenance';
   const showDeck = input.serviceType === 'new_pool' || input.serviceType === 'renovation';
+  // التجديد يحتاج نظام الدورة أيضاً لأن الأوفرفلو يضيف بنوداً إنشائية وتشطيبية
+  const showCirculation =
+    input.serviceType === 'new_pool' || input.serviceType === 'renovation';
   const addonKeys = ADDONS_BY_SERVICE[input.serviceType];
 
   const validateStep = () => {
+    if (step === 1) {
+      if (input.heatingType !== 'none') {
+        if (input.heaterCapacityKw <= 0) {
+          setError('حدد قدرة السخان المطلوبة (kW) أو اختر «بدون تسخين».');
+          return false;
+        }
+        if (input.heaterCapacityKw > LIMITS.heaterCapacityKw.max) {
+          setError(`قدرة السخان كبيرة جداً — الحد الأقصى ${LIMITS.heaterCapacityKw.max} kW.`);
+          return false;
+        }
+      }
+    }
+
     if (step === 2) {
-      if (input.length <= 0 || input.width <= 0) {
-        setError('أدخل طول وعرض المسبح بشكل صحيح.');
+      if (
+        input.length < LIMITS.length.min ||
+        input.length > LIMITS.length.max ||
+        input.width < LIMITS.width.min ||
+        input.width > LIMITS.width.max
+      ) {
+        setError(
+          `أدخل طولاً وعرضاً بين ${LIMITS.length.min} و${LIMITS.length.max} متر.`
+        );
         return false;
       }
-      if (input.shallowDepth <= 0 || input.deepDepth <= 0) {
-        setError('أدخل عمق المسبح (الضحل والعميق).');
+      if (
+        input.shallowDepth < LIMITS.shallowDepth.min ||
+        input.shallowDepth > LIMITS.shallowDepth.max ||
+        input.deepDepth < LIMITS.deepDepth.min ||
+        input.deepDepth > LIMITS.deepDepth.max
+      ) {
+        setError(
+          `أدخل عمقاً بين ${LIMITS.shallowDepth.min} و${LIMITS.shallowDepth.max} متر (الضحل والعميق).`
+        );
         return false;
       }
       if (input.deepDepth < input.shallowDepth) {
         setError('العمق العميق يجب أن يكون أكبر من أو يساوي العمق الضحل.');
+        return false;
+      }
+      if (input.deckWidth < LIMITS.deckWidth.min || input.deckWidth > LIMITS.deckWidth.max) {
+        setError(`عرض الأرضية المحيطة يجب أن يكون بين 0 و${LIMITS.deckWidth.max} متر.`);
+        return false;
+      }
+      if (input.fenceLength < LIMITS.fenceLength.min || input.fenceLength > LIMITS.fenceLength.max) {
+        setError(`طول سور الحماية يجب أن يكون بين 0 و${LIMITS.fenceLength.max} متر.`);
+        return false;
+      }
+      if (
+        input.serviceType === 'maintenance' &&
+        (input.maintenanceMonths < LIMITS.maintenanceMonths.min ||
+          input.maintenanceMonths > LIMITS.maintenanceMonths.max)
+      ) {
+        setError(
+          `مدة عقد الصيانة يجب أن تكون بين ${LIMITS.maintenanceMonths.min} و${LIMITS.maintenanceMonths.max} شهر.`
+        );
         return false;
       }
     }
@@ -250,9 +400,17 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
   };
 
   const progress = ((step + 1) / steps.length) * 100;
-  const selectedAddons = ALL_ADDONS.filter((addon) => input.addons[addon.key]);
+  const selectedAddons = ALL_ADDONS.filter(
+    (addon) => addonKeys.includes(addon.key) && input.addons[addon.key]
+  );
+  const hasRange = quote.totalLow !== quote.total || quote.totalHigh !== quote.total;
+  const formatRange = () =>
+    quote.priced && hasRange
+      ? `${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)}`
+      : '';
 
   const buildMessage = () => {
+    const range = formatRange();
     const lines = [
       'مرحباً أكوا فيجن،',
       `أرغب في عرض سعر — ${SERVICE_LABELS[input.serviceType]}`,
@@ -261,7 +419,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
       `• المقاس: ${formatQty(input.length)} × ${formatQty(input.width)} م — العمق ${formatQty(input.shallowDepth)} إلى ${formatQty(input.deepDepth)} م`,
       `• مساحة المياه: ${formatQty(quote.metrics.waterSurface)} م² — الحجم: ${formatQty(quote.metrics.volume)} م³`,
       showConstruction ? `• الإنشاء: ${CONSTRUCTION_LABELS[input.construction]}` : '',
-      showConstruction ? `• نظام الدورة: ${CIRCULATION_LABELS[input.circulationSystem]}` : '',
+      showCirculation ? `• نظام الدورة: ${CIRCULATION_LABELS[input.circulationSystem]}` : '',
       showFinish ? `• التشطيب: ${FINISH_LABELS[input.finish]}` : '',
       showEquipmentTier ? `• مستوى المعدات: ${EQUIPMENT_LABELS[input.equipmentTier]}` : '',
       showEquipmentTier ? `• التسخين: ${HEATING_LABELS[input.heatingType]}${input.heatingType !== 'none' && input.heaterCapacityKw > 0 ? ` (${formatQty(input.heaterCapacityKw)} kW)` : ''}` : '',
@@ -270,12 +428,12 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
       selectedAddons.length ? `• إضافات: ${selectedAddons.map((addon) => addon.label).join('، ')}` : '',
       input.notes.trim() ? `• ملاحظات: ${input.notes.trim()}` : '',
       '',
-      `• الاسم: ${input.name}`,
-      `• الهاتف: ${input.phone}`,
+      `• الاسم: ${input.name.trim()}`,
+      `• الهاتف: ${input.phone.trim()}`,
       input.city.trim() ? `• المدينة: ${input.city.trim()}` : '',
       '',
       quote.priced
-        ? `الإجمالي التقديري: ${formatEGP(quote.total)} (نطاق ${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)})`
+        ? `الإجمالي التقديري: ${formatEGP(quote.total)}${range ? ` (النطاق ${range})` : ''}`
         : 'الأسعار قيد الاعتماد — أرجو إرسال عرض سعر رسمي.',
       'شكراً لكم.',
     ];
@@ -283,18 +441,19 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
   };
 
   const handleWhatsApp = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!input.name.trim()) {
+    if (input.name.trim().length < 2) {
       event.preventDefault();
-      setError('أدخل اسمك قبل إرسال الطلب.');
+      setError('أدخل اسمك (حرفان على الأقل) قبل إرسال الطلب.');
       document.getElementById('quote-contact')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (input.phone.replace(/\D/g, '').length < 10) {
+    if (!isValidPhone(input.phone)) {
       event.preventDefault();
-      setError('أدخل رقم هاتف صحيحاً (10 أرقام على الأقل).');
+      setError('أدخل رقم هاتف صحيحاً (10 إلى 15 رقماً).');
       document.getElementById('quote-contact')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    setError('');
     setPrepared(true);
   };
 
@@ -320,7 +479,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
           ${quote.contingency > 0 ? `<div><span>هامش احتياطي</span><strong>${formatEGP(quote.contingency)}</strong></div>` : ''}
           ${quote.vat > 0 ? `<div><span>ضريبة القيمة المضافة</span><strong>${formatEGP(quote.vat)}</strong></div>` : ''}
           <div class="grand"><span>الإجمالي التقديري</span><strong>${formatEGP(quote.total)}</strong></div>
-          ${quote.totalHigh > quote.total ? `<div><span>النطاق التقديري</span><strong>${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)}</strong></div>` : ''}
+          ${hasRange ? `<div><span>النطاق التقديري</span><strong>${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)}</strong></div>` : ''}
         </div>`
       : `<p class="pending">الأسعار قيد الاعتماد. هذا المستند يوضح المقاسات والبنود المطلوبة فقط، وسيتم إرسال عرض السعر الرسمي بعد المراجعة.</p>`;
 
@@ -370,8 +529,8 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
       <tr><td>الاستخدام</td><td>${escapeHtml(USAGE_LABELS[input.usage])}</td><td>المقاس</td><td>${formatQty(input.length)} × ${formatQty(input.width)} م</td></tr>
       <tr><td>العمق</td><td>${formatQty(input.shallowDepth)} – ${formatQty(input.deepDepth)} م</td><td>مساحة المياه</td><td>${formatQty(quote.metrics.waterSurface)} م²</td></tr>
       <tr><td>حجم المياه</td><td>${formatQty(quote.metrics.volume)} م³</td><td>معدل التدوير</td><td>كل ${quote.metrics.turnoverHours} ساعات</td></tr>
-      ${showConstruction ? `<tr><td>نوع الإنشاء</td><td>${escapeHtml(CONSTRUCTION_LABELS[input.construction])}</td><td>نظام الدورة</td><td>${escapeHtml(CIRCULATION_LABELS[input.circulationSystem])}</td></tr>` : ''}
-      ${showConstruction ? `<tr><td>التشطيب</td><td>${escapeHtml(FINISH_LABELS[input.finish])}</td><td>التسخين</td><td>${escapeHtml(HEATING_LABELS[input.heatingType])}${input.heatingType !== 'none' && input.heaterCapacityKw > 0 ? ' (' + formatQty(input.heaterCapacityKw) + ' kW)' : ''}</td></tr>` : ''}
+      ${showConstruction ? `<tr><td>نوع الإنشاء</td><td>${escapeHtml(CONSTRUCTION_LABELS[input.construction])}</td><td>نظام الدورة</td><td>${escapeHtml(CIRCULATION_LABELS[input.circulationSystem])}</td></tr>` : showCirculation ? `<tr><td>نظام الدورة</td><td>${escapeHtml(CIRCULATION_LABELS[input.circulationSystem])}</td><td></td><td></td></tr>` : ''}
+      ${showFinish || showEquipmentTier ? `<tr><td>التشطيب</td><td>${showFinish ? escapeHtml(FINISH_LABELS[input.finish]) : '—'}</td><td>التسخين</td><td>${showEquipmentTier ? escapeHtml(HEATING_LABELS[input.heatingType]) + (input.heatingType !== 'none' && input.heaterCapacityKw > 0 ? ' (' + formatQty(input.heaterCapacityKw) + ' kW)' : '') : '—'}</td></tr>` : ''}
     </tbody>
   </table>
 
@@ -394,9 +553,6 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
     win.focus();
     window.setTimeout(() => win.print(), 400);
   };
-
-  const formatRange = () =>
-    quote.totalHigh > quote.total ? `${formatEGP(quote.totalLow)} – ${formatEGP(quote.totalHigh)}` : '';
 
   return (
     <section id="quote" className="section-pad relative overflow-hidden bg-navy-950 text-white">
@@ -476,16 +632,36 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
             <div className="mt-3 border-t border-white/10 pt-3">
               <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">الإجمالي التقديري</p>
               {quote.priced ? (
-                <p className="mt-1 font-display text-xl font-bold text-primary-300">{formatEGP(quote.total)}</p>
+                <>
+                  <p className="mt-1 font-display text-xl font-bold text-primary-300">{formatEGP(quote.total)}</p>
+                  {formatRange() && (
+                    <p className="mt-0.5 text-[10px] text-white/45">النطاق: {formatRange()}</p>
+                  )}
+                </>
               ) : (
                 <p className="mt-1 text-xs font-semibold text-sand-200">قيد اعتماد الأسعار</p>
               )}
             </div>
+            {input.serviceType === 'maintenance' && (
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-[11px]">
+                <span className="text-white/40">الصيانة الشهرية التقديرية</span>
+                <span className="font-bold text-white">
+                  {quote.priced ? formatEGP(quote.maintenanceMonthly) : 'قيد الاعتماد'}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
         <div className="overflow-hidden rounded-[2rem] bg-white text-ink shadow-float">
-          <div className="h-1.5 bg-navy-900/[0.06]">
+          <div
+            className="h-1.5 bg-navy-900/[0.06]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+            aria-label="تقدم خطوات الحاسبة"
+          >
             <div className="h-full bg-primary-500 transition-all duration-500" style={{ width: `${progress}%` }} />
           </div>
 
@@ -495,14 +671,31 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                 <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-600">
                   STEP {String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}
                 </p>
-                <h3 className="mt-1 font-display text-xl font-bold text-navy-900">{steps[step].title}</h3>
+                <h3
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-1 font-display text-xl font-bold text-navy-900 outline-none"
+                >
+                  {steps[step].title}
+                </h3>
               </div>
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-                {(() => {
-                  const Icon = steps[step].icon;
-                  return <Icon className="h-5 w-5" />;
-                })()}
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-navy-900/10 text-navy-900/45 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                  aria-label="إعادة تعيين الحاسبة"
+                  title="إعادة التعيين"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
+                  {(() => {
+                    const Icon = steps[step].icon;
+                    return <Icon className="h-5 w-5" />;
+                  })()}
+                </span>
+              </div>
             </div>
 
             <motion.div
@@ -517,15 +710,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                       <button
                         key={service}
                         type="button"
-                        onClick={() => {
-                          setInput((prev) => ({
-                            ...prev,
-                            serviceType: service,
-                            addons: service === 'maintenance' ? initialInput.addons : prev.addons,
-                          }));
-                          setError('');
-                          setPrepared(false);
-                        }}
+                        onClick={() => chooseService(service)}
                         className={`flex min-h-[5.5rem] flex-col items-start justify-center gap-1.5 rounded-2xl border px-4 py-3 text-right transition ${
                           input.serviceType === service
                             ? 'border-primary-500 bg-primary-50 text-navy-900'
@@ -570,7 +755,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                           </button>
                         ))}
                       </div>
-                      {(input.usage === 'hotel' || input.usage === 'resort') && (
+                      {['hotel', 'resort', 'commercial', 'spa'].includes(input.usage) && (
                         <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-primary-700">
                           <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                           الاستخدام التجاري يرفع معدل تدوير المياه إلى مرة كل {quote.metrics.turnoverHours} ساعات.
@@ -579,46 +764,47 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                     </div>
 
                     {showConstruction && (
-                      <>
-                        <div>
-                          <p className="mb-2 text-xs font-semibold text-navy-900/70">نوع الإنشاء</p>
-                          <div className="grid gap-2 sm:grid-cols-3">
-                            {(Object.keys(CONSTRUCTION_LABELS) as QuoteInput['construction'][]).map((construction) => (
-                              <button
-                                key={construction}
-                                type="button"
-                                onClick={() => update('construction', construction)}
-                                className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                                  input.construction === construction
-                                    ? 'border-primary-500 bg-primary-50 text-navy-900'
-                                    : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
-                                }`}
-                              >
-                                {CONSTRUCTION_LABELS[construction]}
-                              </button>
-                            ))}
-                          </div>
+                      <div>
+                        <p className="mb-2 text-xs font-semibold text-navy-900/70">نوع الإنشاء</p>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          {(Object.keys(CONSTRUCTION_LABELS) as QuoteInput['construction'][]).map((construction) => (
+                            <button
+                              key={construction}
+                              type="button"
+                              onClick={() => update('construction', construction)}
+                              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                input.construction === construction
+                                  ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                  : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                              }`}
+                            >
+                              {CONSTRUCTION_LABELS[construction]}
+                            </button>
+                          ))}
                         </div>
-                        <div>
-                          <p className="mb-2 text-xs font-semibold text-navy-900/70">نظام الدورة</p>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            {(Object.keys(CIRCULATION_LABELS) as CirculationSystem[]).map((sys) => (
-                              <button
-                                key={sys}
-                                type="button"
-                                onClick={() => update('circulationSystem', sys)}
-                                className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                                  input.circulationSystem === sys
-                                    ? 'border-primary-500 bg-primary-50 text-navy-900'
-                                    : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
-                                }`}
-                              >
-                                {CIRCULATION_LABELS[sys]}
-                              </button>
-                            ))}
-                          </div>
+                      </div>
+                    )}
+
+                    {showCirculation && (
+                      <div>
+                        <p className="mb-2 text-xs font-semibold text-navy-900/70">نظام الدورة</p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {(Object.keys(CIRCULATION_LABELS) as CirculationSystem[]).map((sys) => (
+                            <button
+                              key={sys}
+                              type="button"
+                              onClick={() => update('circulationSystem', sys)}
+                              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                                input.circulationSystem === sys
+                                  ? 'border-primary-500 bg-primary-50 text-navy-900'
+                                  : 'border-navy-900/10 text-navy-900/60 hover:border-primary-200'
+                              }`}
+                            >
+                              {CIRCULATION_LABELS[sys]}
+                            </button>
+                          ))}
                         </div>
-                      </>
+                      </div>
                     )}
 
                     {showFinish && (
@@ -671,11 +857,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                               <button
                                 key={ht}
                                 type="button"
-                                onClick={() => {
-                                  update('heatingType', ht);
-                                  if (ht === 'none') update('heaterCapacityKw', 0);
-                                  else if (input.heaterCapacityKw <= 0) update('heaterCapacityKw', quote.metrics.suggestedHeaterKw || 0);
-                                }}
+                                onClick={() => chooseHeating(ht)}
                                 className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                                   input.heatingType === ht
                                     ? 'border-primary-500 bg-primary-50 text-navy-900'
@@ -689,10 +871,12 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                           {input.heatingType !== 'none' && (
                             <div className="mt-3">
                               <NumberField
-                                label="قدرة السخان المقترحة (kW)"
+                                label="قدرة السخان (kW)"
                                 suffix="kW"
-                                defaultValue={input.heaterCapacityKw || quote.metrics.suggestedHeaterKw}
+                                value={input.heaterCapacityKw}
                                 step="1"
+                                min={LIMITS.heaterCapacityKw.min}
+                                max={LIMITS.heaterCapacityKw.max}
                                 onChange={(value) => update('heaterCapacityKw', value)}
                               />
                               <p className="mt-1 text-[10px] text-muted">
@@ -709,21 +893,71 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                 {step === 2 && (
                   <div className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <NumberField label="الطول" suffix="متر" defaultValue={input.length} onChange={(value) => update('length', value)} />
-                      <NumberField label="العرض" suffix="متر" defaultValue={input.width} onChange={(value) => update('width', value)} />
-                      <NumberField label="العمق الضحل" suffix="متر" defaultValue={input.shallowDepth} onChange={(value) => update('shallowDepth', value)} />
-                      <NumberField label="العمق العميق" suffix="متر" defaultValue={input.deepDepth} onChange={(value) => update('deepDepth', value)} />
+                      <NumberField
+                        label="الطول"
+                        suffix="متر"
+                        value={input.length}
+                        min={LIMITS.length.min}
+                        max={LIMITS.length.max}
+                        onChange={(value) => update('length', value)}
+                      />
+                      <NumberField
+                        label="العرض"
+                        suffix="متر"
+                        value={input.width}
+                        min={LIMITS.width.min}
+                        max={LIMITS.width.max}
+                        onChange={(value) => update('width', value)}
+                      />
+                      <NumberField
+                        label="العمق الضحل"
+                        suffix="متر"
+                        value={input.shallowDepth}
+                        min={LIMITS.shallowDepth.min}
+                        max={LIMITS.shallowDepth.max}
+                        onChange={(value) => update('shallowDepth', value)}
+                      />
+                      <NumberField
+                        label="العمق العميق"
+                        suffix="متر"
+                        value={input.deepDepth}
+                        min={LIMITS.deepDepth.min}
+                        max={LIMITS.deepDepth.max}
+                        onChange={(value) => update('deepDepth', value)}
+                      />
                     </div>
 
                     {showDeck && (
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <NumberField label="عرض الأرضية المحيطة" suffix="متر" defaultValue={input.deckWidth} onChange={(value) => update('deckWidth', value)} />
-                        <NumberField label="طول سور الحماية" suffix="متر طولي" defaultValue={input.fenceLength} onChange={(value) => update('fenceLength', value)} />
+                        <NumberField
+                          label="عرض الأرضية المحيطة"
+                          suffix="متر"
+                          value={input.deckWidth}
+                          min={LIMITS.deckWidth.min}
+                          max={LIMITS.deckWidth.max}
+                          onChange={(value) => update('deckWidth', value)}
+                        />
+                        <NumberField
+                          label="طول سور الحماية"
+                          suffix="متر طولي"
+                          value={input.fenceLength}
+                          min={LIMITS.fenceLength.min}
+                          max={LIMITS.fenceLength.max}
+                          onChange={(value) => update('fenceLength', value)}
+                        />
                       </div>
                     )}
 
                     {input.serviceType === 'maintenance' && (
-                      <NumberField label="مدة عقد الصيانة" suffix="شهر" step="1" min={1} defaultValue={input.maintenanceMonths} onChange={(value) => update('maintenanceMonths', value)} />
+                      <NumberField
+                        label="مدة عقد الصيانة"
+                        suffix="شهر"
+                        step="1"
+                        value={input.maintenanceMonths}
+                        min={LIMITS.maintenanceMonths.min}
+                        max={LIMITS.maintenanceMonths.max}
+                        onChange={(value) => update('maintenanceMonths', value)}
+                      />
                     )}
 
                     <div className="grid grid-cols-2 gap-2 rounded-2xl bg-water p-4 text-[11px] sm:grid-cols-4">
@@ -885,21 +1119,27 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                       <label className="block">
                         <span className="mb-2 block text-xs font-semibold text-navy-900/70">الاسم</span>
                         <input
+                          name="name"
                           value={input.name}
                           onChange={(event) => update('name', event.target.value)}
                           placeholder="اسمك الكريم"
                           autoComplete="name"
+                          maxLength={80}
+                          aria-required="true"
                           className="field"
                         />
                       </label>
                       <label className="block">
                         <span className="mb-2 block text-xs font-semibold text-navy-900/70">رقم الهاتف</span>
                         <input
+                          name="phone"
                           value={input.phone}
                           onChange={(event) => update('phone', event.target.value)}
                           placeholder="01xxxxxxxxx"
                           inputMode="tel"
                           autoComplete="tel"
+                          maxLength={20}
+                          aria-required="true"
                           dir="ltr"
                           className="field"
                         />
@@ -907,9 +1147,11 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                       <label className="block">
                         <span className="mb-2 block text-xs font-semibold text-navy-900/70">المدينة / المنطقة</span>
                         <input
+                          name="city"
                           value={input.city}
                           onChange={(event) => update('city', event.target.value)}
                           placeholder="القاهرة الجديدة…"
+                          maxLength={120}
                           className="field"
                         />
                       </label>
@@ -918,10 +1160,12 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                           ملاحظات إضافية <span className="font-normal text-muted">(اختياري)</span>
                         </span>
                         <textarea
+                          name="notes"
                           value={input.notes}
                           onChange={(event) => update('notes', event.target.value)}
                           placeholder="أي تفاصيل تساعدنا في فهم مشروعك..."
                           rows={3}
+                          maxLength={1000}
                           className="field resize-none"
                         />
                       </label>

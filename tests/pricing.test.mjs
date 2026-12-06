@@ -63,7 +63,13 @@ test('الحسابات الهندسية الأساسية صحيحة', () => {
   assert.equal(result.metrics.returnCount, 4);
   assert.equal(result.metrics.lightCount, 3);
   assert.equal(result.metrics.balanceTankVolume, 7.5);
-  assert.equal(result.metrics.suggestedHeaterKw, 105);
+  assert.equal(result.metrics.suggestedHeaterKw, 25);
+});
+
+test('السبا يُعامل كاستخدام عالي الحمل في تدوير المياه', () => {
+  const result = calculateQuote(makeInput({ usage: 'spa' }), DEFAULT_QUOTE_PRICING);
+  assert.equal(result.metrics.turnoverHours, 4);
+  assert.equal(result.metrics.requiredFlow, 18.8);
 });
 
 test('الأسعار الافتراضية معطّلة ولا تُنتج إجماليًا مدفوعًا', () => {

@@ -28,9 +28,10 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
   const pathname = usePathname();
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   const isHome = pathname === '/';
-  const solid = !isHome || scrolled || mobileOpen;
+  const solid = !isHome || scrolled || mobileOpen || searchOpen;
   const displayPhone = phone || PHONE_DISPLAY;
 
   useEffect(() => {
@@ -56,10 +57,34 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
     };
   }, [mobileOpen]);
 
+  // إغلاق البحث/القائمة بالنقر خارج الهيدر أو بمفتاح Escape
+  useEffect(() => {
+    if (!mobileOpen && !searchOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSearchOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setSearchOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [mobileOpen, searchOpen]);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    const query = searchQuery.trim();
+    if (query) {
+      router.push(`/search?q=${encodeURIComponent(query)}`);
       setSearchOpen(false);
       setMobileOpen(false);
       setSearchQuery('');
@@ -71,6 +96,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
 
   return (
     <header
+      ref={headerRef}
       dir="rtl"
       className={clsx(
         'relative z-50 transition-[background-color,box-shadow,border-color] duration-500',
@@ -143,10 +169,14 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
 
           <button
             type="button"
-            onClick={() => setSearchOpen((v) => !v)}
+            onClick={() => {
+              setSearchOpen((open) => !open);
+              setMobileOpen(false);
+            }}
             className={iconButton}
             aria-label="بحث"
             aria-expanded={searchOpen}
+            aria-controls="site-search-panel"
           >
             <Search className="h-[18px] w-[18px]" />
           </button>
@@ -163,9 +193,13 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           <button
             type="button"
             className={clsx(iconButton, 'lg:hidden')}
-            onClick={() => setMobileOpen((v) => !v)}
+            onClick={() => {
+              setMobileOpen((open) => !open);
+              setSearchOpen(false);
+            }}
             aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
             aria-expanded={mobileOpen}
+            aria-controls="site-mobile-menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -174,6 +208,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
 
       {searchOpen && (
         <div
+          id="site-search-panel"
           className="absolute inset-x-0 top-full border-t border-white/10 bg-navy-950/98 p-4 shadow-2xl backdrop-blur-xl"
           role="search"
           aria-label="بحث الموقع"
@@ -181,6 +216,8 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           <form onSubmit={handleSearch} className="shell flex items-center gap-2">
             <input
               ref={searchRef}
+              type="search"
+              enterKeyHint="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث في الموقع..."
@@ -203,7 +240,10 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
       )}
 
       {mobileOpen && (
-        <div className="absolute inset-x-0 top-full max-h-[calc(100svh-78px)] overflow-y-auto border-t border-white/10 bg-navy-950/98 shadow-2xl backdrop-blur-xl lg:hidden">
+        <div
+          id="site-mobile-menu"
+          className="absolute inset-x-0 top-full max-h-[calc(100svh-78px)] overflow-y-auto border-t border-white/10 bg-navy-950/98 shadow-2xl backdrop-blur-xl lg:hidden"
+        >
           <nav className="shell flex flex-col py-4" aria-label="قائمة الموبايل">
             {links.map((l, i) => {
               const active = pathname === l.href;

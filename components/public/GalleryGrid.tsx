@@ -16,6 +16,9 @@ export default function GalleryGrid({ images }: { images: GalleryItem[] }) {
   const close = useCallback(() => setActive(null), []);
   const next = useCallback(() => setActive((i) => (i === null ? null : (i + 1) % images.length)), [images.length]);
   const prev = useCallback(() => setActive((i) => (i === null ? null : (i - 1 + images.length) % images.length)), [images.length]);
+  // حماية من فهرس قديم إذا تغيّر عدد الصور بعد إعادة الجلب
+  const activeImage =
+    active !== null && images.length ? images[Math.min(active, images.length - 1)] : null;
 
   useEffect(() => {
     if (active === null) return;
@@ -76,7 +79,7 @@ export default function GalleryGrid({ images }: { images: GalleryItem[] }) {
       </div>
 
       <AnimatePresence>
-        {active !== null && (
+        {activeImage && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -119,7 +122,7 @@ export default function GalleryGrid({ images }: { images: GalleryItem[] }) {
             )}
 
             <motion.div
-              key={active}
+              key={activeImage.src}
               initial={reduced ? false : { opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={reduced ? undefined : { opacity: 0, scale: 0.98 }}
@@ -127,7 +130,7 @@ export default function GalleryGrid({ images }: { images: GalleryItem[] }) {
               className="relative h-[72svh] w-full max-w-5xl overflow-hidden rounded-[1.5rem]"
               onClick={(e) => e.stopPropagation()}
             >
-              <Image src={images[active].src} alt={images[active].alt} fill sizes="90vw" className="object-contain" priority />
+              <Image src={activeImage.src} alt={activeImage.alt} fill sizes="90vw" className="object-contain" priority />
             </motion.div>
           </motion.div>
         )}

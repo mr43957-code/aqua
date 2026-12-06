@@ -94,11 +94,11 @@ export default function LiveChatWidget({
 
   // فتح اللوحة: جلب المحادثة وتعليم رسائل الأدمن كمقروءة
   useEffect(() => {
-    if (open && visitorId) {
-      void loadChat(visitorId, true);
-      setError('');
-      setTimeout(() => inputRef.current?.focus(), 250);
-    }
+    if (!open || !visitorId) return;
+    void loadChat(visitorId, true);
+    setError('');
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 250);
+    return () => window.clearTimeout(timer);
   }, [open, visitorId, loadChat]);
 
   // Polling أثناء فتح المحادثة (كل 4 ثوانٍ)
@@ -195,6 +195,9 @@ export default function LiveChatWidget({
   };
 
   const restart = () => {
+    try {
+      localStorage.removeItem(STARTED_KEY);
+    } catch {}
     setConversation(null);
     setMessages([]);
     setError('');
@@ -320,7 +323,12 @@ export default function LiveChatWidget({
           ) : (
             <>
               {/* الرسائل */}
-              <div className="flex-1 overflow-y-auto bg-gray-50 p-3 space-y-2 min-h-[220px] max-h-[320px]">
+              <div
+                className="flex-1 overflow-y-auto bg-gray-50 p-3 space-y-2 min-h-[220px] max-h-[320px]"
+                role="log"
+                aria-live="polite"
+                aria-label="رسائل المحادثة"
+              >
                 {messages.length === 0 && (
                   <div className="text-center py-10">
                     <p className="text-sm text-gray-600 font-medium">تم بدء المحادثة ✓</p>
