@@ -241,8 +241,13 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
   const totalSurface = waterSurface + wallSurface;
   const volume = waterSurface * avgDepth;
 
-  const commercial = input.usage === 'hotel' || input.usage === 'resort' || input.usage === 'commercial';
-  const turnoverHours = commercial ? 4 : 6;
+  // الاستخدامات عالية الحمل (فنادق/منتجعات/تجاري/سبا) تحتاج تدويراً أسرع للمياه
+  const highUse =
+    input.usage === 'hotel' ||
+    input.usage === 'resort' ||
+    input.usage === 'commercial' ||
+    input.usage === 'spa';
+  const turnoverHours = highUse ? 4 : 6;
   const requiredFlow = turnoverHours > 0 ? volume / turnoverHours : 0;
   const pumpCount = Math.min(4, Math.max(1, Math.ceil(requiredFlow / 40)));
   const filterCount = pumpCount;
@@ -251,7 +256,8 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
   const returnCount = waterSurface > 0 ? Math.max(2, Math.ceil(waterSurface / 15)) : 0;
   const lightCount = waterSurface > 0 ? Math.max(2, Math.ceil(waterSurface / 20)) : 0;
   const balanceTankVolume = Math.round(volume * 0.1 * 10) / 10;
-  const suggestedHeaterKw = volume > 0 ? Math.ceil(volume * 1.0 + waterSurface * 0.6) : 0;
+  // تقدير واقعي لقدرة التسخين: ~0.3 kW لكل م³ + مساهمة بسيطة من مساحة السطح
+  const suggestedHeaterKw = volume > 0 ? Math.ceil(volume * 0.3 + waterSurface * 0.05) : 0;
 
   const lines: QuoteLine[] = [];
   const add = (
@@ -264,14 +270,17 @@ export function calculateQuote(input: QuoteInput, pricing: QuotePricing): QuoteR
   ) => {
     if (!Number.isFinite(qty) || qty <= 0) return;
     const price = Math.max(0, Number.isFinite(unitPrice) ? unitPrice : 0);
+    // نستخدم الكمية المعروضة (مقرّبة لخانة واحدة) حتى يطابق الإجمالي ما يراه العميل
+    const displayQty = round1(qty);
+    const displayPrice = Math.round(price);
     lines.push({
       key,
       category,
       label,
-      qty: round1(qty),
+      qty: displayQty,
       unit,
-      unitPrice: Math.round(price),
-      total: Math.round(qty * price),
+      unitPrice: displayPrice,
+      total: Math.round(displayQty * displayPrice),
     });
   };
 

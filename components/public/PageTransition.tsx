@@ -11,7 +11,12 @@ export default function PageTransition({ children }: { children: React.ReactNode
 
   useEffect(() => {
     setAnimKey(pathname);
+    // html يستخدم scroll-behavior: smooth — نعطّله لحظة الانتقال حتى لا تصعد الصفحة ببطء
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
     window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
   }, [pathname]);
 
   return (

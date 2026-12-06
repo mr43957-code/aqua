@@ -18,6 +18,19 @@
 html {
   scroll-behavior: smooth;
   background: var(--water);
+  scrollbar-gutter: stable;
+}
+
+/* يمنع أي عنصر زخرفي عريض من إحداث تمرير أفقي */
+body {
+  overflow-x: clip;
+}
+
+/* مسافة تمرير للأقسام المرتبطة بالروابط مع الهيدر الثابت */
+section[id],
+div[id='quote'],
+div[id='quote-contact'] {
+  scroll-margin-top: 6.5rem;
 }
 
 ::selection {
@@ -139,6 +152,12 @@ html {
   }
   .btn:hover {
     transform: translateY(-2px);
+  }
+  .btn:active {
+    transform: translateY(0) scale(0.985);
+  }
+  .btn:disabled {
+    transform: none;
   }
   .btn-primary {
     background: var(--aqua);
@@ -355,12 +374,21 @@ html {
 }
 
 /* تموج ماء خفيف في الـ Hero */
+@keyframes rippleDrift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1.02);
+  }
+  100% {
+    transform: translate3d(2%, 1%, 0) scale(1.06);
+  }
+}
 .hero-ripple {
   background-image:
     repeating-radial-gradient(ellipse at 50% 120%, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 26px),
     repeating-radial-gradient(ellipse at 20% 110%, rgba(20, 184, 196, 0.1) 0 1px, transparent 1px 34px);
   mix-blend-mode: screen;
   animation: rippleDrift 18s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 /* شريط زمني */
@@ -392,5 +420,9 @@ html {
   .animate-fab-pulse,
   .wave-divider {
     animation: none !important;
+  }
+  .btn:hover,
+  .hover-card-tilt:hover {
+    transform: none !important;
   }
 }

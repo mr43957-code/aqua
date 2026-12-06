@@ -43,9 +43,16 @@ function HighlightedTitle({ text }: { text: string }) {
 export default function HomeHero({ slider, items, services, fallbackTitle, phone }: Props) {
   const activeItems = items.filter((i) => i.is_active);
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
-  const current = activeItems[index];
+  // حماية من خروج الفهرس عن النطاق إذا تغيّر عدد الشرائح بعد إعادة الجلب
+  const safeIndex = activeItems.length ? Math.min(index, activeItems.length - 1) : 0;
+  const current = activeItems[safeIndex];
   const poster = activeItems.find((i) => i.media_type === 'image' && i.media_url)?.media_url ?? undefined;
+
+  useEffect(() => {
+    setIndex((i) => (activeItems.length ? Math.min(i, activeItems.length - 1) : 0));
+  }, [activeItems.length]);
 
   const next = useCallback(() => {
     setIndex((i) => (activeItems.length ? (i + 1) % activeItems.length : 0));
@@ -56,10 +63,10 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
   };
 
   useEffect(() => {
-    if (!slider?.autoplay || activeItems.length < 2 || reduced) return;
+    if (!slider?.autoplay || activeItems.length < 2 || reduced || paused) return;
     const timer = setInterval(next, slider.autoplay_speed || 6500);
     return () => clearInterval(timer);
-  }, [slider?.autoplay, slider?.autoplay_speed, activeItems.length, next, reduced]);
+  }, [slider?.autoplay, slider?.autoplay_speed, activeItems.length, next, reduced, paused]);
 
   if (!activeItems.length) {
     return (
@@ -82,14 +89,24 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
   const secondaryLabel = current.button_secondary_text || 'استكشف الخدمات';
 
   return (
-    <section className="relative flex min-h-[100svh] items-end overflow-hidden bg-navy-950 text-white">
+    <section
+      className="relative flex min-h-[100svh] items-end overflow-hidden bg-navy-950 text-white"
+      aria-roledescription="carousel"
+      aria-label="أبرز مشاريع وخدمات أكوا فيجن"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+      }}
+    >
       {activeItems.map((item, i) =>
         item.media_url && item.media_type === 'image' ? (
           <div
             key={item.id}
             className="absolute inset-0 transition-opacity duration-1000"
-            style={{ opacity: i === index ? 1 : 0 }}
-            aria-hidden={i !== index}
+            style={{ opacity: i === safeIndex ? 1 : 0 }}
+            aria-hidden={i !== safeIndex}
           >
             <Image
               src={item.media_url}
@@ -223,8 +240,9 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
                     key={item.id}
                     type="button"
                     onClick={() => setIndex(i)}
-                    className={`h-1.5 rounded-full transition-all ${i === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/30 hover:bg-white/60'}`}
+                    className={`h-1.5 rounded-full transition-all ${i === safeIndex ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/30 hover:bg-white/60'}`}
                     aria-label={`الشريحة ${i + 1}`}
+                    aria-current={i === safeIndex ? 'true' : undefined}
                   />
                 ))}
               </div>
