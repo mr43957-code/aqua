@@ -13,6 +13,16 @@ type StatLike = {
 
 const icons = [Award, Building2, Users, Wrench];
 
+function normalizeDigits(input: string): string {
+  return input.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+}
+
+function parseStatValue(value: string): number {
+  const latin = normalizeDigits(String(value ?? ''));
+  const numeric = Number(latin.replace(/[^\d.]/g, ''));
+  return Number.isFinite(numeric) ? numeric : 0;
+}
+
 function Counter({ target, suffix, reduced }: { target: number; suffix: string; reduced: boolean | null }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
@@ -38,7 +48,7 @@ function Counter({ target, suffix, reduced }: { target: number; suffix: string; 
   }, [inView, target, reduced]);
 
   return (
-    <span ref={ref} className="tabular-nums">
+    <span ref={ref} dir="ltr" className="tabular-nums">
       {value.toLocaleString('en-US')}
       <span className="text-primary-300">{suffix}</span>
     </span>
@@ -54,9 +64,9 @@ export default function StatsStrip({ stats }: { stats: StatLike[] }) {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(20,184,196,.16),transparent_36%),radial-gradient(circle_at_85%_100%,rgba(233,220,195,.1),transparent_34%)]" />
       <div className="shell relative py-10 sm:py-12">
         <div className="grid grid-cols-2 gap-y-8 lg:grid-cols-4">
-          {stats.slice(0, 4).map((stat, i) => {
+          {stats.map((stat, i) => {
             const Icon = icons[i % icons.length];
-            const numeric = Number(String(stat.value).replace(/[^\d.]/g, '')) || 0;
+            const numeric = parseStatValue(stat.value);
             return (
               <div
                 key={stat.id}

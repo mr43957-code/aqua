@@ -41,10 +41,20 @@ export async function createStatAction(formData: FormData) {
   const value = String(formData.get('value') || '').trim();
   if (!label || !value) throw new Error('التسمية والقيمة مطلوبتان');
 
+  // ضع العداد الجديد في نهاية القائمة بدلاً من sort_order = 0
+  // حتى لا يزاحم العدادات الحالية أو يختفي خارج أول 4 عناصر.
+  const { data: last } = await admin
+    .from('stats')
+    .select('sort_order')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   const { error } = await admin.from('stats').insert({
     label,
     value,
     suffix: String(formData.get('suffix') || '').trim(),
+    sort_order: (last?.sort_order ?? 0) + 1,
     is_active: true,
   });
   if (error) throw new Error(error.message);
