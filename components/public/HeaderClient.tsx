@@ -6,9 +6,10 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useCartStore } from '@/store/cartStore';
-import { ArrowUpLeft, Menu, Phone, Search, ShoppingCart, X } from 'lucide-react';
+import { ArrowUpLeft, Heart, Menu, Phone, Scale, Search, ShoppingCart, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { PHONE_DISPLAY, whatsappLink } from '@/lib/site-config';
+import { useSavedStore } from '@/store/savedStore';
 import { WaveMark, WhatsAppIcon } from './icons';
 
 type Props = {
@@ -25,6 +26,8 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
   const [searchQuery, setSearchQuery] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const totalItems = useCartStore((s) => s.totalItems());
+  const favoritesCount = useSavedStore((s) => s.favorites.length);
+  const compareCount = useSavedStore((s) => s.compare.length);
   const pathname = usePathname();
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -181,7 +184,25 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
             <Search className="h-[18px] w-[18px]" />
           </button>
 
-          <Link href="/checkout" aria-label="سلة المشتريات" className={iconButton}>
+          <Link href="/favorites" aria-label="المفضلة" className={clsx(iconButton, 'hidden md:inline-flex')}>
+            <Heart className="h-[18px] w-[18px]" />
+            {favoritesCount > 0 && (
+              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                {favoritesCount > 9 ? '9+' : favoritesCount}
+              </span>
+            )}
+          </Link>
+
+          <Link href="/compare" aria-label="مقارنة المنتجات" className={clsx(iconButton, 'hidden md:inline-flex')}>
+            <Scale className="h-[18px] w-[18px]" />
+            {compareCount > 0 && (
+              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-navy-900 px-1 text-[9px] font-bold text-white">
+                {compareCount}
+              </span>
+            )}
+          </Link>
+
+          <Link href="/cart" aria-label="سلة المشتريات" className={iconButton}>
             <ShoppingCart className="h-[18px] w-[18px]" />
             {totalItems > 0 && (
               <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-[9px] font-bold text-navy-950">
@@ -282,6 +303,11 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
             <Link href="/track" onClick={() => setMobileOpen(false)} className="py-2 text-center text-xs text-white/45 hover:text-white sm:col-span-2">
               تتبع طلبي
             </Link>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-white/10 pt-3 text-xs text-white/55 sm:col-span-2">
+              <Link href="/favorites" onClick={() => setMobileOpen(false)} className="hover:text-white">المفضلة ({favoritesCount})</Link>
+              <Link href="/compare" onClick={() => setMobileOpen(false)} className="hover:text-white">المقارنة ({compareCount})</Link>
+              <Link href="/cart" onClick={() => setMobileOpen(false)} className="hover:text-white">السلة ({totalItems})</Link>
+            </div>
           </div>
         </div>
       )}

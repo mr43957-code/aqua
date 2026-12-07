@@ -1,5 +1,5 @@
 // app/services/[slug]/page.tsx
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createPublicClient, createAdminClient } from '@/lib/supabase/server';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -7,34 +7,63 @@ import Image from 'next/image';
 import Link from 'next/link';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
-import { ArrowRight } from 'lucide-react';
+import ProjectGallery from '@/components/public/ProjectGallery';
+import ProductCard from '@/components/public/ProductCard';
+import JsonLd from '@/components/public/JsonLd';
+import QuoteForm from '@/app/quote/QuoteForm';
+import { getFaqPageData, getFeaturedProducts } from '@/lib/actions/public-data';
+import { isOptimizableImage } from '@/lib/catalog';
+import { sendInquiryLink } from '@/lib/public-links';
+import { ArrowRight, CheckCircle2, ClipboardList, MessageCircle, PencilRuler, ShieldCheck, Wrench } from 'lucide-react';
 
 type Props = { params: Promise<{ slug: string }> };
 
+const PROCESS_STEPS = [
+  { icon: MessageCircle, title: 'استشارة ومعاينة', text: 'نسمع احتياجك ونراجع الموقع أو البيانات المتاحة لتحديد النطاق المناسب.' },
+  { icon: PencilRuler, title: 'التصميم وعرض السعر', text: 'نقترح الحل الفني ونرسل عرض سعر تفصيلياً بالبنود قبل بدء التنفيذ.' },
+  { icon: Wrench, title: 'التنفيذ', text: 'تنفيذ المراحل المعتمدة مع متابعة ميدانية وتحديثات عن سير العمل.' },
+  { icon: ShieldCheck, title: 'التسليم والمتابعة', text: 'اختبار التشغيل والتسليم مع توضيح إرشادات الاستخدام والصيانة.' },
+];
+
 const getService = cache(async (slug: string) => {
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.from('services').select('*').eq('slug', slug).single();
+    const supabase = createPublicClient();
+    const { data } = await supabase
+      .from('services')
+      .select('*')
+      .eq('slug', slug)
+      .eq('is_published', true)
+      .maybeSingle();
     return data;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const s = await getService(slug);
   if (!s) return {};
+  const image = s.og_image_url || s.cover_image_url;
   return {
     title: s.meta_title || s.title,
-    description: s.meta_description || s.description,
-    openGraph: { images: s.cover_image_url ? [s.cover_image_url] : [] },
+    description: s.meta_description || s.description || undefined,
     alternates: { canonical: `/services/${s.slug}` },
+    openGraph: {
+      title: s.meta_title || s.title,
+      description: s.meta_description || s.description || undefined,
+      url: `/services/${s.slug}`,
+      type: 'website',
+      images: image ? [{ url: image, alt: s.title }] : [],
+    },
+    twitter: { card: 'summary_large_image', images: image ? [image] : [] },
   };
 }
 
 export default async function ServiceDetailPage({ params }: Props) {
   const { slug } = await params;
   const service = await getService(slug);
-  if (!service || !service.is_published) notFound();
+  if (!service) notFound();
 
   void (async () => {
     try {
@@ -42,107 +71,218 @@ export default async function ServiceDetailPage({ params }: Props) {
     } catch {}
   })();
 
-  const features: string[] = Array.isArray(service.features) ? service.features : [];
+  const features: string[] = Array.isArray(service.features) ? service.features.filter((f: unknown): f is string => typeof f === 'string') : [];
+  const gallery: string[] = Array.isArray(service.gallery) ? service.gallery.filter((f: unknown): f is string => typeof f === 'string') : [];
 
-  // الخدمات الأخرى
+  const [faqs, products] = await Promise.all([
+    getFaqPageData().catch(() => []),
+    getFeaturedProducts(4).catch(() => []),
+  ]);
+
   let relatedServices: any[] = [];
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.from('services').select('id,title,slug,description,cover_image_url')
-      .eq('is_published', true).neq('id', service.id).limit(3);
+    const supabase = createPublicClient();
+    const { data } = await supabase
+      .from('services')
+      .select('id,title,slug,description,cover_image_url')
+      .eq('is_published', true)
+      .neq('id', service.id)
+      .order('sort_order')
+      .limit(4);
     relatedServices = data ?? [];
   } catch {}
 
-  const jsonLd = {
+  const shownFaqs = (faqs as any[]).slice(0, 5);
+  const serviceLd = {
     '@context': 'https://schema.org',
     '@type': 'Service',
     name: service.title,
-    description: service.description,
-    image: service.cover_image_url,
+    description: service.description || undefined,
+    image: service.cover_image_url || undefined,
+    url: `/services/${service.slug}`,
     provider: { '@type': 'Organization', name: 'أكوا فيجن' },
+    areaServed: 'مصر',
   };
+  const faqLd = shownFaqs.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: shownFaqs.map((faq: any) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+        })),
+      }
+    : null;
 
   return (
     <PublicLayout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={serviceLd} />
+      {faqLd && <JsonLd data={faqLd} />}
       <Breadcrumbs crumbs={[{ label: 'الخدمات', href: '/services' }, { label: service.title }]} />
 
-      {/* غلاف الخدمة */}
-      <div className="relative bg-primary-900 text-white overflow-hidden" style={{ minHeight: '300px' }}>
+      <section className="relative overflow-hidden bg-navy-950 pb-16 pt-12 text-white">
         {service.cover_image_url && (
-          <Image src={service.cover_image_url} alt={service.title} fill className="object-cover opacity-25" unoptimized />
+          <Image
+            src={service.cover_image_url}
+            alt={service.title}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover opacity-30"
+            unoptimized={!isOptimizableImage(service.cover_image_url)}
+          />
         )}
-        <div className="relative z-10 max-w-5xl mx-auto px-4 py-16">
-          <h1 className="text-3xl md:text-4xl font-bold mb-3">{service.title}</h1>
-          <p className="text-primary-200 text-lg max-w-2xl">{service.description}</p>
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,26,41,.96),rgba(3,26,41,.7)_60%,rgba(3,26,41,.92))]" />
+        <div className="shell relative z-10">
+          <p className="eyebrow eyebrow-dark">الخدمات</p>
+          <h1 className="display-lg mt-5 max-w-4xl text-white">{service.title}</h1>
+          {service.description && <p className="mt-4 max-w-3xl text-sm leading-8 text-white/65 sm:text-base">{service.description}</p>}
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href={`/quote?service=${service.id}`} className="btn btn-primary">طلب عرض سعر</Link>
+            <a
+              href={sendInquiryLink(`مرحباً، أريد الاستفسار عن خدمة: ${service.title}`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline-light"
+            >
+              استشارة واتساب
+            </a>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="max-w-5xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-          {/* المحتوى */}
-          <div className="lg:col-span-2">
-            {service.cover_image_url && (
-              <div className="relative h-72 rounded-2xl overflow-hidden mb-8 shadow-lg">
-                <Image src={service.cover_image_url} alt={service.title} fill className="object-cover" unoptimized />
+      <section className="section-pad-sm bg-water">
+        <div className="shell grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="space-y-8">
+            <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-navy-900">عن الخدمة</h2>
+              <div className="mt-4 whitespace-pre-line text-sm leading-8 text-navy-900/75">
+                {service.content || service.description || 'تواصل معنا لمعرفة تفاصيل هذه الخدمة ونطاق التنفيذ المناسب لمشروعك.'}
               </div>
-            )}
-
-            <div className="prose max-w-none text-gray-700 leading-relaxed whitespace-pre-line mb-8">
-              {service.content || service.description}
             </div>
 
             {features.length > 0 && (
-              <div className="bg-primary-50 rounded-2xl p-6 mb-8">
-                <h2 className="font-bold text-gray-900 mb-4">مميزات الخدمة</h2>
-                <ul className="space-y-2">
-                  {features.map((f, i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm text-gray-700">
-                      <span className="w-2 h-2 bg-primary-500 rounded-full flex-shrink-0" />
-                      {f}
+              <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6 sm:p-8">
+                <h2 className="text-xl font-bold text-navy-900">المميزات والمواصفات الفنية</h2>
+                <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                  {features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5 text-sm leading-7 text-navy-900/75">
+                      <CheckCircle2 className="mt-1 h-4 w-4 flex-shrink-0 text-primary-600" />
+                      {feature}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
+
+            <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6 sm:p-8">
+              <div className="flex items-center gap-2">
+                <ClipboardList className="h-5 w-5 text-primary-600" />
+                <h2 className="text-xl font-bold text-navy-900">مراحل التنفيذ</h2>
+              </div>
+              <ol className="mt-5 space-y-5">
+                {PROCESS_STEPS.map(({ icon: Icon, title, text }, index) => (
+                  <li key={title} className="flex gap-4">
+                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-navy-900">
+                        <span className="mr-1 font-mono text-[10px] text-primary-600">{String(index + 1).padStart(2, '0')}</span>
+                        {title}
+                      </p>
+                      <p className="mt-1 text-xs leading-6 text-muted">{text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {gallery.length > 0 && (
+              <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6 sm:p-8">
+                <ProjectGallery images={gallery} title={service.title} />
+              </div>
+            )}
+
+            {shownFaqs.length > 0 && (
+              <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6 sm:p-8">
+                <h2 className="text-xl font-bold text-navy-900">أسئلة شائعة</h2>
+                <div className="mt-4 divide-y divide-navy-900/[0.07]">
+                  {shownFaqs.map((faq: any) => (
+                    <details key={faq.id} className="group py-3">
+                      <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-navy-900">
+                        {faq.question}
+                        <span className="text-primary-600 transition group-open:rotate-45">+</span>
+                      </summary>
+                      <p className="mt-2 whitespace-pre-line text-xs leading-7 text-muted">{faq.answer}</p>
+                    </details>
+                  ))}
+                </div>
+                <Link href="/faq" className="mt-3 inline-block text-xs font-semibold text-primary-700 hover:underline">كل الأسئلة الشائعة</Link>
+              </div>
+            )}
           </div>
 
-          {/* الشريط الجانبي */}
-          <div className="space-y-5">
-            <div className="bg-primary-600 text-white rounded-2xl p-6 text-center">
-              <h2 className="font-bold text-lg mb-2">احصل على عرض سعر</h2>
-              <p className="text-primary-200 text-sm mb-4">تواصل معنا الآن للحصول على استشارة مجانية</p>
-              <Link href={`/quote?service=${service.id}`}
-                className="block bg-white text-primary-700 font-bold py-2.5 rounded-xl hover:bg-primary-50 transition text-sm">
-                طلب عرض سعر مجاني
-              </Link>
+          <aside className="space-y-4">
+            <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-5">
+              <h2 className="text-lg font-bold text-navy-900">اطلب عرض سعر</h2>
+              <p className="mt-1 text-xs leading-6 text-muted">أرسل بياناتك وسيتواصل معك الفريق بعرض تفصيلي.</p>
+              <div className="mt-4">
+                <QuoteForm services={[{ id: service.id, title: service.title }]} defaultServiceId={service.id} />
+              </div>
             </div>
 
             {relatedServices.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <h2 className="font-bold text-gray-900 mb-4">خدمات أخرى</h2>
-                <div className="space-y-3">
+              <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-5">
+                <h2 className="text-sm font-bold text-navy-900">خدمات أخرى</h2>
+                <div className="mt-3 space-y-3">
                   {relatedServices.map((s) => (
-                    <Link key={s.id} href={`/services/${s.slug}`}
-                      className="flex items-center gap-3 hover:text-primary-700 transition group">
-                      {s.cover_image_url ? (
-                        <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                          <Image src={s.cover_image_url} alt={s.title} fill className="object-cover" unoptimized />
-                        </div>
-                      ) : (
-                        <div className="w-12 h-12 bg-primary-50 rounded-lg flex-shrink-0" />
-                      )}
-                      <span className="text-sm font-medium text-gray-700 group-hover:text-primary-700">{s.title}</span>
+                    <Link key={s.id} href={`/services/${s.slug}`} className="group flex items-center gap-3">
+                      <div className="relative h-14 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-primary-50">
+                        {s.cover_image_url ? (
+                          <Image
+                            src={s.cover_image_url}
+                            alt={s.title}
+                            fill
+                            sizes="64px"
+                            className="object-cover transition group-hover:scale-105"
+                            unoptimized={!isOptimizableImage(s.cover_image_url)}
+                          />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center text-primary-400"><Wrench className="h-5 w-5" /></span>
+                        )}
+                      </div>
+                      <span className="text-xs font-semibold leading-5 text-navy-900 group-hover:text-primary-700">{s.title}</span>
                     </Link>
                   ))}
                 </div>
               </div>
             )}
-          </div>
+          </aside>
         </div>
+      </section>
 
-        <Link href="/services" className="inline-flex items-center gap-2 text-primary-600 font-semibold text-sm mt-4">
-          <ArrowRight className="w-4 h-4" /> جميع الخدمات
+      {products.length > 0 && (
+        <section className="section-pad-sm bg-white">
+          <div className="shell">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow">المتجر</p>
+                <h2 className="display-md mt-3 text-navy-900">منتجات مرتبطة</h2>
+              </div>
+              <Link href="/products" className="btn btn-outline min-h-0 px-4 py-2 text-xs">كل المنتجات</Link>
+            </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {products.map((p: any) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="shell pb-12">
+        <Link href="/services" className="inline-flex items-center gap-2 text-sm font-semibold text-primary-700 hover:underline">
+          <ArrowRight className="h-4 w-4" /> جميع الخدمات
         </Link>
       </div>
     </PublicLayout>

@@ -16,6 +16,7 @@ import GalleryGrid from '@/components/public/GalleryGrid';
 import FeaturedProducts from '@/components/public/FeaturedProducts';
 import TestimonialsSection from '@/components/public/TestimonialsSection';
 import FaqSection from '@/components/public/FaqSection';
+import LatestArticles from '@/components/public/LatestArticles';
 import VideoCta from '@/components/public/VideoCta';
 import { getHomePageData, getPublicQuotePricing } from '@/lib/actions/public-data';
 import { resolveSiteUrl } from '@/lib/site-url';
@@ -47,6 +48,7 @@ export default async function HomePage() {
   const partners = data.partners as Partner[];
   const faqs = data.faqs as any[];
   const media = data.media as any[];
+  const articles = (data.articles ?? []) as any[];
 
   const settings: Record<string, string> = (data.settingsArr as any[]).reduce(
     (acc, row: any) => ({ ...acc, [row.key]: row.value ?? '' }),
@@ -150,6 +152,8 @@ export default async function HomePage() {
         <TestimonialsSection testimonials={testimonials} />
 
         <FaqSection faqs={faqs} />
+
+        <LatestArticles articles={articles} />
 
         <VideoCta
           videoUrl={videoItem?.media_url ?? null}

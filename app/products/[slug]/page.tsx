@@ -1,42 +1,76 @@
 // app/products/[slug]/page.tsx
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createPublicClient, createAdminClient } from '@/lib/supabase/server';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import AddToCartButton from '@/components/public/AddToCartButton';
+import ProductGallery from '@/components/public/ProductGallery';
 import ProductCard from '@/components/public/ProductCard';
-import { CheckCircle, ArrowRight, Package } from 'lucide-react';
+import JsonLd from '@/components/public/JsonLd';
+import { getRelatedProducts } from '@/lib/actions/public-data';
+import {
+  discountPercent,
+  formatPrice,
+  getProductAttribute,
+  hasRealDiscount,
+  productGallery,
+  productSpecRows,
+  productUnitPrice,
+  stockInfo,
+} from '@/lib/catalog';
+import { sendInquiryLink } from '@/lib/public-links';
+import {
+  ArrowRight,
+  BadgeCheck,
+  CheckCircle2,
+  ShieldCheck,
+  Truck,
+} from 'lucide-react';
 
 type Props = { params: Promise<{ slug: string }> };
 
 const getProduct = cache(async (slug: string) => {
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.from('products').select('*, category:product_categories(*), brand:brands(*)').eq('slug', slug).single();
+    const supabase = createPublicClient();
+    const { data } = await supabase
+      .from('products')
+      .select('*, category:product_categories(*), brand:brands(*)')
+      .eq('slug', slug)
+      .eq('is_published', true)
+      .maybeSingle();
     return data;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await getProduct(slug);
   if (!p) return {};
+  const image = p.og_image_url || p.image_url;
   return {
     title: p.meta_title || p.name,
-    description: p.meta_description || p.description,
-    openGraph: { images: p.image_url ? [p.image_url] : [] },
+    description: p.meta_description || p.short_description || p.description || undefined,
     alternates: { canonical: `/products/${p.slug}` },
+    openGraph: {
+      title: p.meta_title || p.name,
+      description: p.meta_description || p.short_description || undefined,
+      url: `/products/${p.slug}`,
+      type: 'website',
+      images: image ? [{ url: image, alt: p.name }] : [],
+    },
+    twitter: { card: 'summary_large_image', images: image ? [image] : [] },
   };
 }
 
 export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params;
   const product = await getProduct(slug);
-  if (!product || !product.is_published) notFound();
+  if (!product) notFound();
 
   void (async () => {
     try {
@@ -44,135 +78,211 @@ export default async function ProductDetailPage({ params }: Props) {
     } catch {}
   })();
 
-  const gallery: string[] = Array.isArray(product.gallery) ? product.gallery : [];
-  const price = product.sale_price ?? product.price;
+  const images = productGallery(product);
+  const price = productUnitPrice(product);
+  const discount = discountPercent(product);
+  const stock = stockInfo(product.stock_status);
+  const specs = productSpecRows(product);
+  const model = getProductAttribute(product, 'model');
+  const origin = getProductAttribute(product, 'origin');
+  const warranty = getProductAttribute(product, 'warranty');
+  const { related, alternatives } = await getRelatedProducts(
+    product.category_id ?? null,
+    product.brand_id ?? null,
+    product.id
+  );
 
-  let related: any[] = [];
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase.from('products').select('*').eq('is_published', true).eq('category_id', product.category_id ?? '').neq('id', product.id).limit(4);
-    related = data ?? [];
-  } catch {}
-
+  const productUrl = `/products/${product.slug}`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: product.description,
-    image: product.image_url,
-    sku: product.sku,
+    description: product.description || product.short_description || undefined,
+    image: images.length ? images : undefined,
+    sku: product.sku || undefined,
+    mpn: model || undefined,
+    category: product.category?.name || undefined,
     brand: product.brand ? { '@type': 'Brand', name: product.brand.name } : undefined,
+    url: productUrl,
     offers: {
       '@type': 'Offer',
-      price,
-      priceCurrency: product.currency,
-      availability: product.stock_status === 'in_stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      price: price,
+      priceCurrency: product.currency || 'EGP',
+      availability:
+        product.stock_status === 'out_of_stock'
+          ? 'https://schema.org/OutOfStock'
+          : product.stock_status === 'pre_order'
+            ? 'https://schema.org/PreOrder'
+            : 'https://schema.org/InStock',
+      url: productUrl,
     },
+    ...(warranty ? { additionalProperty: [{ '@type': 'PropertyValue', name: 'الضمان', value: warranty }] } : {}),
   };
+
+  const categoryHref = product.category ? `/products?category=${product.category.slug || product.category_id}` : '/products';
 
   return (
     <PublicLayout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Breadcrumbs crumbs={[
-        { label: 'المتجر', href: '/products' },
-        ...(product.category ? [{ label: product.category.name, href: `/products?category=${product.category_id}` }] : []),
-        { label: product.name },
-      ]} />
+      <JsonLd data={jsonLd} />
+      <Breadcrumbs
+        crumbs={[
+          { label: 'المتجر', href: '/products' },
+          ...(product.category ? [{ label: product.category.name, href: categoryHref }] : []),
+          { label: product.name },
+        ]}
+      />
 
-      <div className="max-w-6xl mx-auto px-4 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-12">
-          {/* الصور */}
-          <div>
-            <div className="relative h-96 bg-gray-50 rounded-2xl overflow-hidden shadow-sm mb-4">
-              {product.image_url ? (
-                <Image src={product.image_url} alt={product.name} fill className="object-contain p-4" unoptimized />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center"><Package className="w-20 h-20 text-gray-200" /></div>
-              )}
-              {product.sale_price && (
-                <span className="absolute top-4 right-4 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">
-                  خصم {Math.round((1 - product.sale_price / product.price) * 100)}%
-                </span>
-              )}
+      <section className="bg-water pb-14 pt-8 sm:pt-10">
+        <div className="shell">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
+            <div>
+              <div className="relative">
+                <ProductGallery images={images} alt={product.name} category={product.category?.name} />
+                {discount > 0 && (
+                  <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-sand-200 px-3 py-1.5 text-[11px] font-bold text-navy-900 shadow-sm">
+                    خصم {discount}%
+                  </span>
+                )}
+              </div>
             </div>
-            {gallery.length > 0 && (
-              <div className="grid grid-cols-4 gap-2">
-                {gallery.slice(0, 4).map((url, i) => (
-                  <div key={i} className="relative h-20 rounded-xl overflow-hidden border border-gray-100 hover:border-primary-300 transition cursor-pointer">
-                    <Image src={url} alt={`${product.name} ${i + 1}`} fill className="object-contain p-1" unoptimized />
+
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                {product.brand && (
+                  <span className="rounded-full bg-navy-900 px-3 py-1.5 text-white">{product.brand.name}</span>
+                )}
+                {product.category && (
+                  <Link href={categoryHref} className="rounded-full bg-primary-50 px-3 py-1.5 text-primary-700 transition hover:bg-primary-100">
+                    {product.category.name}
+                  </Link>
+                )}
+                <span className={`rounded-full px-3 py-1.5 ${
+                  stock.tone === 'success' ? 'bg-emerald-50 text-emerald-700' : stock.tone === 'warning' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
+                }`}>
+                  {stock.label}
+                </span>
+              </div>
+
+              <h1 className="display-md mt-4 text-navy-900">{product.name}</h1>
+
+              {product.short_description && (
+                <p className="lead mt-3 text-base">{product.short_description}</p>
+              )}
+
+              <div className="mt-6 flex flex-wrap items-end gap-3">
+                <span className="font-display text-4xl font-bold text-primary-700">{formatPrice(price)}</span>
+                <span className="pb-1 text-sm text-muted">{product.currency}</span>
+                {hasRealDiscount(product) && (
+                  <span className="pb-1 text-base text-muted/60 line-through">{formatPrice(product.price)} {product.currency}</span>
+                )}
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
+                {product.sku && <span>كود المنتج: <strong className="font-mono text-navy-900">{product.sku}</strong></span>}
+                {model && <span>الموديل: <strong className="text-navy-900">{model}</strong></span>}
+                {origin && <span>بلد المنشأ: <strong className="text-navy-900">{origin}</strong></span>}
+                {warranty && <span>الضمان: <strong className="text-navy-900">{warranty}</strong></span>}
+              </div>
+
+              <div className="mt-7 rounded-2xl border border-navy-900/[0.07] bg-white p-5">
+                <AddToCartButton product={product} />
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <Link href={`/quote?product=${encodeURIComponent(product.slug)}`} className="btn btn-outline min-h-0 px-4 py-2.5 text-xs">
+                    طلب عرض سعر
+                  </Link>
+                  <a
+                    href={sendInquiryLink(`مرحباً، أريد الاستفسار عن المنتج: ${product.name} (${product.sku || product.slug})`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-dark min-h-0 px-4 py-2.5 text-xs"
+                  >
+                    استفسار عبر واتساب
+                  </a>
+                </div>
+                <p className="mt-3 text-[11px] leading-5 text-muted">
+                  تأكيد التوفر والسعر النهائي يتم من فريق المتجر قبل تنفيذ الطلب. لا توجد مدفوعات إلكترونية حالياً.
+                </p>
+              </div>
+
+              <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+                {[
+                  { icon: Truck, text: 'توصيل للمحافظات حسب سياسة المتجر' },
+                  { icon: ShieldCheck, text: warranty ? `ضمان: ${warranty}` : 'منتجات أصلية من موردين معتمدين' },
+                  { icon: BadgeCheck, text: 'دعم فني للإجابة عن الاستفسارات' },
+                  { icon: CheckCircle2, text: 'إمكانية طلب عرض سعر لكميات المشاريع' },
+                ].map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-start gap-2 text-xs leading-6 text-navy-900/70">
+                    <Icon className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-600" />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section-pad-sm bg-white">
+        <div className="shell grid gap-8 lg:grid-cols-[1.3fr_0.7fr]">
+          <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6">
+            <h2 className="text-xl font-bold text-navy-900">وصف المنتج</h2>
+            {product.description ? (
+              <div className="mt-4 whitespace-pre-line text-sm leading-8 text-navy-900/75">{product.description}</div>
+            ) : (
+              <p className="mt-3 text-sm text-muted">لم يُضف وصف تفصيلي لهذا المنتج بعد. تواصل معنا لمعرفة التفاصيل الفنية.</p>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6">
+            <h2 className="text-xl font-bold text-navy-900">المواصفات الفنية</h2>
+            {specs.length > 0 ? (
+              <dl className="mt-4 divide-y divide-navy-900/[0.06] text-sm">
+                {specs.map((row) => (
+                  <div key={row.label} className="flex items-start justify-between gap-4 py-2.5">
+                    <dt className="text-muted">{row.label}</dt>
+                    <dd className="text-left font-semibold text-navy-900">{row.value}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
+            ) : (
+              <p className="mt-3 text-sm text-muted">المواصفات غير متوفرة حالياً.</p>
             )}
-          </div>
-
-          {/* التفاصيل */}
-          <div>
-            {product.brand && <p className="text-xs text-gray-400 font-medium mb-1">{product.brand.name}</p>}
-            {product.category && (
-              <Link href={`/products?category=${product.category_id}`} className="text-xs text-primary-600 font-semibold bg-primary-50 px-2.5 py-1 rounded-full hover:bg-primary-100 transition mb-3 inline-block">
-                {product.category.name}
-              </Link>
-            )}
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">{product.name}</h1>
-
-            {product.short_description && (
-              <p className="text-gray-500 mb-4 text-sm">{product.short_description}</p>
-            )}
-
-            {/* السعر */}
-            <div className="flex items-baseline gap-3 mb-5">
-              <span className="text-3xl font-bold text-primary-700">{price} {product.currency}</span>
-              {product.sale_price && (
-                <span className="text-lg text-gray-400 line-through">{product.price} {product.currency}</span>
-              )}
-            </div>
-
-            {/* SKU */}
-            {product.sku && <p className="text-xs text-gray-400 mb-4">كود المنتج: <span className="font-mono">{product.sku}</span></p>}
-
-            {/* إضافة للسلة */}
-            <div className="mb-6">
-              <AddToCartButton product={product} />
-            </div>
-
-            {/* مميزات */}
-            <div className="space-y-2 pt-4 border-t">
-              {['توصيل سريع', 'ضمان الجودة', 'خدمة ما بعد البيع', 'دفع آمن'].map((f, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-gray-600">
-                  <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                  {f}
-                </div>
-              ))}
-            </div>
           </div>
         </div>
+      </section>
 
-        {/* الوصف الكامل */}
-        {product.description && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-10">
-            <h2 className="font-bold text-xl text-gray-900 mb-4">وصف المنتج</h2>
-            <div className="prose max-w-none text-gray-600 text-sm leading-relaxed whitespace-pre-line">
-              {product.description}
+      {related.length > 0 && (
+        <section className="section-pad-sm bg-water">
+          <div className="shell">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="display-md text-navy-900">منتجات ذات صلة</h2>
+              <Link href={categoryHref} className="text-xs font-semibold text-primary-700 hover:underline">عرض التصنيف</Link>
+            </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {related.map((p: any) => <ProductCard key={p.id} product={p} />)}
             </div>
           </div>
-        )}
+        </section>
+      )}
 
-        {/* منتجات ذات صلة */}
-        {related.length > 0 && (
-          <div>
-            <h2 className="font-bold text-xl text-gray-900 mb-5">منتجات ذات صلة</h2>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-              {related.map((p) => <ProductCard key={p.id} product={p} />)}
+      {alternatives.length > 0 && (
+        <section className="section-pad-sm bg-white">
+          <div className="shell">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="display-md text-navy-900">بدائل من نفس الشركة</h2>
+              {product.brand && <span className="text-xs font-semibold text-muted">{product.brand.name}</span>}
+            </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {alternatives.map((p: any) => <ProductCard key={p.id} product={p} />)}
             </div>
           </div>
-        )}
+        </section>
+      )}
 
-        <div className="mt-8">
-          <Link href="/products" className="inline-flex items-center gap-2 text-primary-600 font-semibold text-sm">
-            <ArrowRight className="w-4 h-4" /> العودة للمتجر
-          </Link>
-        </div>
+      <div className="shell pb-12">
+        <Link href="/products" className="inline-flex items-center gap-2 text-sm font-semibold text-primary-700 hover:underline">
+          <ArrowRight className="h-4 w-4" /> العودة للمتجر
+        </Link>
       </div>
     </PublicLayout>
   );

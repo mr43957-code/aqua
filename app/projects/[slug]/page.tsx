@@ -1,5 +1,5 @@
 // app/projects/[slug]/page.tsx
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createPublicClient, createAdminClient } from '@/lib/supabase/server';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -7,32 +7,54 @@ import Image from 'next/image';
 import Link from 'next/link';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
-import { formatDateShort } from '@/lib/utils/helpers';
-import { MapPin, Calendar, User, ArrowRight } from 'lucide-react';
-import { StatusBadge } from '@/components/ui/Badge';
+import ProjectGallery from '@/components/public/ProjectGallery';
 import JsonLd from '@/components/public/JsonLd';
+import { formatDateShort } from '@/lib/utils/helpers';
+import { projectGallery, isOptimizableImage } from '@/lib/catalog';
+import { projectInquiryLink } from '@/lib/public-links';
+import { ArrowUpLeft, Calendar, Layers, MapPin, User } from 'lucide-react';
+import { StatusBadge } from '@/components/ui/Badge';
 
 type Props = { params: Promise<{ slug: string }> };
 
 const getProject = cache(async (slug: string) => {
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.from('projects').select('*, service:services(title)').eq('slug', slug).single();
+    const supabase = createPublicClient();
+    const { data } = await supabase
+      .from('projects')
+      .select('*, service:services(id, title, slug)')
+      .eq('slug', slug)
+      .eq('is_published', true)
+      .maybeSingle();
     return data;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await getProject(slug);
   if (!p) return {};
-  return { title: p.title, description: p.description, openGraph: { images: p.cover_image_url ? [p.cover_image_url] : [] } };
+  return {
+    title: p.meta_title || p.title,
+    description: p.meta_description || p.description || undefined,
+    alternates: { canonical: `/projects/${p.slug}` },
+    openGraph: {
+      title: p.meta_title || p.title,
+      description: p.meta_description || p.description || undefined,
+      url: `/projects/${p.slug}`,
+      type: 'article',
+      images: p.cover_image_url ? [{ url: p.cover_image_url, alt: p.title }] : [],
+    },
+    twitter: { card: 'summary_large_image', images: p.cover_image_url ? [p.cover_image_url] : [] },
+  };
 }
 
 export default async function ProjectDetailPage({ params }: Props) {
   const { slug } = await params;
   const project = await getProject(slug);
-  if (!project || !project.is_published) notFound();
+  if (!project) notFound();
 
   void (async () => {
     try {
@@ -40,118 +62,179 @@ export default async function ProjectDetailPage({ params }: Props) {
     } catch {}
   })();
 
-  const gallery: string[] = Array.isArray(project.gallery) ? project.gallery : [];
+  const gallery = projectGallery(project);
+  const tags: string[] = Array.isArray(project.tags) ? project.tags.filter((t: unknown): t is string => typeof t === 'string') : [];
+
+  let related: any[] = [];
+  try {
+    const supabase = createPublicClient();
+    let q = supabase
+      .from('projects')
+      .select('id,title,slug,location,cover_image_url,gallery,service:services(title)')
+      .eq('is_published', true)
+      .neq('id', project.id);
+    if (project.service_id) q = q.eq('service_id', project.service_id);
+    const { data } = await q.order('created_at', { ascending: false }).limit(3);
+    related = data ?? [];
+    if (related.length < 3) {
+      const { data: fallback } = await supabase
+        .from('projects')
+        .select('id,title,slug,location,cover_image_url,gallery,service:services(title)')
+        .eq('is_published', true)
+        .neq('id', project.id)
+        .order('created_at', { ascending: false })
+        .limit(3);
+      const seen = new Set(related.map((r) => r.id));
+      for (const row of fallback ?? []) {
+        if (related.length >= 3) break;
+        if (!seen.has(row.id)) related.push(row);
+      }
+    }
+  } catch {}
 
   const projectLd = {
     '@context': 'https://schema.org',
     '@type': 'CreativeWork',
     name: project.title,
-    description: project.description,
-    image: project.cover_image_url,
+    description: project.description || undefined,
+    image: gallery.length ? gallery : undefined,
+    url: `/projects/${project.slug}`,
     locationCreated: project.location || undefined,
-    dateCreated: project.completion_date || undefined,
+    dateCreated: project.completion_date || project.start_date || undefined,
+    about: project.service?.title || undefined,
+    keywords: tags.join(', ') || undefined,
   };
+
+  const facts = [
+    { icon: MapPin, label: 'الموقع', value: project.location },
+    { icon: Layers, label: 'نوع المشروع', value: project.service?.title },
+    { icon: Calendar, label: 'تاريخ الإنجاز', value: project.completion_date ? formatDateShort(project.completion_date) : null },
+    { icon: User, label: 'العميل', value: project.client_name },
+  ].filter((fact) => fact.value);
 
   return (
     <PublicLayout>
       <JsonLd data={projectLd} />
       <Breadcrumbs crumbs={[{ label: 'المشاريع', href: '/projects' }, { label: project.title }]} />
 
-      <div className="max-w-5xl mx-auto px-4 py-10">
-        {/* رأس المشروع */}
-        <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">{project.title}</h1>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
-              {project.location && <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-primary-500" /> {project.location}</span>}
-              {project.client_name && <span className="flex items-center gap-1"><User className="w-4 h-4 text-primary-500" /> {project.client_name}</span>}
-              {project.completion_date && <span className="flex items-center gap-1"><Calendar className="w-4 h-4 text-primary-500" /> {formatDateShort(project.completion_date)}</span>}
-              {project.service && <span className="text-primary-600 font-medium">{project.service.title}</span>}
-            </div>
-          </div>
-          <StatusBadge status={project.status} />
-        </div>
-
-        {/* صورة الغلاف */}
-        {project.cover_image_url && (
-          <div className="relative h-96 rounded-2xl overflow-hidden mb-8 shadow-lg">
-            <Image src={project.cover_image_url} alt={project.title} fill className="object-cover" unoptimized />
-          </div>
-        )}
-
-        {/* قبل وبعد */}
-        {(project.before_image_url || project.after_image_url) && (
-          <div className="grid grid-cols-2 gap-5 mb-8">
-            {project.before_image_url && (
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 bg-red-400 rounded-full" />
-                  <p className="text-sm font-bold text-gray-600">قبل</p>
-                </div>
-                <div className="relative h-52 rounded-xl overflow-hidden shadow-sm">
-                  <Image src={project.before_image_url} alt="قبل" fill className="object-cover" unoptimized />
-                </div>
-              </div>
+      <section className="bg-navy-950 pb-14 pt-10 text-white">
+        <div className="shell">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <Link href="/projects" className="rounded-full border border-white/20 px-3 py-1.5 text-white/70 hover:text-white">المشاريع</Link>
+            {project.service && (
+              <Link href={`/projects?service=${project.service.slug || project.service.id}`} className="rounded-full bg-white/10 px-3 py-1.5 text-white/90 hover:bg-white/15">
+                {project.service.title}
+              </Link>
             )}
-            {project.after_image_url && (
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-3 h-3 bg-green-400 rounded-full" />
-                  <p className="text-sm font-bold text-gray-600">بعد</p>
-                </div>
-                <div className="relative h-52 rounded-xl overflow-hidden shadow-sm">
-                  <Image src={project.after_image_url} alt="بعد" fill className="object-cover" unoptimized />
-                </div>
-              </div>
-            )}
+            <StatusBadge status={project.status} />
           </div>
-        )}
 
-        {/* الوصف */}
-        {(project.content || project.description) && (
-          <div className="prose max-w-none text-gray-700 leading-relaxed mb-8 whitespace-pre-line">
-            {project.content || project.description}
-          </div>
-        )}
+          <h1 className="display-lg mt-5 max-w-4xl text-white">{project.title}</h1>
+          {project.description && <p className="mt-4 max-w-3xl text-sm leading-8 text-white/65 sm:text-base">{project.description}</p>}
 
-        {/* الفيديو */}
-        {project.video_url && (
-          <div className="aspect-video rounded-2xl overflow-hidden mb-8 shadow-lg">
-            <video src={project.video_url} controls className="w-full h-full" />
-          </div>
-        )}
-
-        {/* معرض الصور */}
-        {gallery.length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">معرض الصور</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {gallery.map((url, i) => (
-                <div key={i} className="relative h-44 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition">
-                  <Image src={url} alt={`${project.title} ${i + 1}`} fill className="object-cover hover:scale-105 transition-transform duration-500" unoptimized />
+          {facts.length > 0 && (
+            <dl className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {facts.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                  <dt className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-white/45">
+                    <Icon className="h-3.5 w-3.5 text-primary-300" /> {label}
+                  </dt>
+                  <dd className="mt-1.5 text-sm font-semibold text-white">{value}</dd>
                 </div>
               ))}
+            </dl>
+          )}
+        </div>
+      </section>
+
+      <section className="section-pad-sm bg-water">
+        <div className="shell grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="space-y-8">
+            <ProjectGallery
+              images={gallery}
+              title={project.title}
+              before={project.before_image_url}
+              after={project.after_image_url}
+            />
+
+            {(project.content || project.description) && (
+              <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6 sm:p-8">
+                <h2 className="text-xl font-bold text-navy-900">تفاصيل المشروع</h2>
+                <div className="mt-4 whitespace-pre-line text-sm leading-8 text-navy-900/75">
+                  {project.content || project.description}
+                </div>
+              </div>
+            )}
+
+            {tags.length > 0 && (
+              <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-6">
+                <h2 className="text-lg font-bold text-navy-900">الأنظمة والخدمات المنفذة</h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {tags.map((tag) => (
+                    <Link key={tag} href={`/projects?tag=${encodeURIComponent(tag)}`} className="rounded-full bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 hover:bg-primary-100">
+                      {tag}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {project.video_url && (
+              <div className="aspect-video overflow-hidden rounded-2xl bg-navy-950 shadow-float">
+                <video src={project.video_url} controls className="h-full w-full" preload="metadata" />
+              </div>
+            )}
+          </div>
+
+          <aside className="space-y-4">
+            <div className="rounded-2xl bg-primary-600 p-6 text-white">
+              <h2 className="text-lg font-bold">لديك مشروع مشابه؟</h2>
+              <p className="mt-2 text-sm leading-7 text-primary-50/85">اطلب زيارة أو عرض سعر مبدئي، وسنساعدك في تحديد النطاق والتكلفة.</p>
+              <Link href="/quote" className="btn btn-light mt-4 w-full">طلب عرض سعر</Link>
+              <a
+                href={projectInquiryLink(project.title)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline-light mt-2 w-full"
+              >
+                واتساب
+              </a>
             </div>
-          </div>
-        )}
 
-        {/* CTA */}
-        <div className="bg-primary-50 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <p className="font-bold text-gray-900">هل تريد مشروعاً مماثلاً؟</p>
-            <p className="text-sm text-gray-500">تواصل معنا للحصول على عرض سعر مجاني</p>
-          </div>
-          <Link href="/quote" className="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-xl font-bold transition flex-shrink-0">
-            طلب عرض سعر الآن
-          </Link>
-        </div>
+            {related.length > 0 && (
+              <div className="rounded-2xl border border-navy-900/[0.07] bg-white p-5">
+                <h2 className="text-sm font-bold text-navy-900">مشاريع أخرى</h2>
+                <div className="mt-3 space-y-3">
+                  {related.map((row) => (
+                    <Link key={row.id} href={`/projects/${row.slug}`} className="group flex items-center gap-3">
+                      <div className="relative h-14 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-navy-950">
+                        {row.cover_image_url ? (
+                          <Image
+                            src={row.cover_image_url}
+                            alt={row.title}
+                            fill
+                            sizes="64px"
+                            className="object-cover transition group-hover:scale-105"
+                            unoptimized={!isOptimizableImage(row.cover_image_url)}
+                          />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-xs font-bold leading-5 text-navy-900 group-hover:text-primary-700">{row.title}</p>
+                        {row.location && <p className="mt-0.5 text-[10px] text-muted">{row.location}</p>}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
-        <div className="mt-6">
-          <Link href="/projects" className="inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-semibold text-sm">
-            <ArrowRight className="w-4 h-4" /> العودة للمشاريع
-          </Link>
+            <Link href="/projects" className="inline-flex items-center gap-2 text-sm font-semibold text-primary-700 hover:underline">
+              <ArrowUpLeft className="h-4 w-4" /> العودة للمشاريع
+            </Link>
+          </aside>
         </div>
-      </div>
+      </section>
     </PublicLayout>
   );
 }

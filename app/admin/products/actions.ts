@@ -7,12 +7,36 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { uniqueSlug } from '@/lib/utils/helpers';
 import { logActivity } from '@/lib/utils/logger';
 
+function parseArray(raw: FormDataEntryValue | null): string[] {
+  try {
+    const parsed = JSON.parse(String(raw || '[]'));
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseObject(raw: FormDataEntryValue | null): Record<string, string> {
+  try {
+    const parsed = JSON.parse(String(raw || '{}'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed)
+        .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+        .map(([key, value]) => [key, String(value).trim()])
+    );
+  } catch {
+    return {};
+  }
+}
+
 // ===== PRODUCTS =====
 export async function createProductAction(formData: FormData) {
   const ctx = await requireContentEditor();
   const admin = createAdminClient();
   const name = String(formData.get('name') || '');
-  const gallery = String(formData.get('gallery') || '[]');
+  const gallery = parseArray(formData.get('gallery'));
+  const attributes = parseObject(formData.get('attributes'));
 
   const { data, error } = await admin.from('products').insert({
     name,
@@ -28,7 +52,8 @@ export async function createProductAction(formData: FormData) {
     stock_status: String(formData.get('stock_status') || 'in_stock'),
     stock_quantity: formData.get('stock_quantity') ? Number(formData.get('stock_quantity')) : null,
     image_url: String(formData.get('image_url') || '') || null,
-    gallery: JSON.parse(gallery || '[]'),
+    gallery,
+    attributes,
     meta_title: String(formData.get('meta_title') || '') || null,
     meta_description: String(formData.get('meta_description') || '') || null,
     is_published: formData.get('is_published') === 'on',
@@ -47,7 +72,8 @@ export async function createProductAction(formData: FormData) {
 export async function updateProductAction(id: string, formData: FormData) {
   const ctx = await requireContentEditor();
   const admin = createAdminClient();
-  const gallery = String(formData.get('gallery') || '[]');
+  const gallery = parseArray(formData.get('gallery'));
+  const attributes = parseObject(formData.get('attributes'));
   const name = String(formData.get('name') || '');
 
   const { error } = await admin.from('products').update({
@@ -63,7 +89,8 @@ export async function updateProductAction(id: string, formData: FormData) {
     stock_status: String(formData.get('stock_status') || 'in_stock'),
     stock_quantity: formData.get('stock_quantity') ? Number(formData.get('stock_quantity')) : null,
     image_url: String(formData.get('image_url') || '') || null,
-    gallery: JSON.parse(gallery || '[]'),
+    gallery,
+    attributes,
     meta_title: String(formData.get('meta_title') || '') || null,
     meta_description: String(formData.get('meta_description') || '') || null,
     is_published: formData.get('is_published') === 'on',

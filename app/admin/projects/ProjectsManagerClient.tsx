@@ -9,6 +9,7 @@ import Modal from '@/components/ui/Modal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FormField, Input, Select, Textarea } from '@/components/ui/Input';
 import ImageUpload from '@/components/admin/ImageUpload';
+import GalleryUpload from '@/components/admin/GalleryUpload';
 import DataTable, { type Column } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Plus, Edit, Trash2, Star } from 'lucide-react';
@@ -77,11 +78,13 @@ function ProjectFormModal({
   const [cover, setCover] = useState(project?.cover_image_url ?? '');
   const [before, setBefore] = useState(project?.before_image_url ?? '');
   const [after, setAfter] = useState(project?.after_image_url ?? '');
+  const [gallery, setGallery] = useState<string[]>(Array.isArray(project?.gallery) ? project.gallery : []);
 
   const handleSubmit = (formData: FormData) => {
     formData.set('cover_image_url', cover);
     formData.set('before_image_url', before);
     formData.set('after_image_url', after);
+    formData.set('gallery', JSON.stringify(gallery));
     startTransition(async () => {
       try {
         if (project) await updateProjectAction(project.id, formData);
@@ -101,6 +104,10 @@ function ProjectFormModal({
           <FormField label="صورة قبل (Before)"><ImageUpload value={before} onChange={setBefore} folder="projects" /></FormField>
           <FormField label="صورة بعد (After)"><ImageUpload value={after} onChange={setAfter} folder="projects" /></FormField>
         </div>
+
+        <FormField label="معرض صور المشروع">
+          <GalleryUpload value={gallery} onChange={setGallery} folder="projects" max={12} />
+        </FormField>
 
         <FormField label="عنوان المشروع" required><Input name="title" required defaultValue={project?.title} /></FormField>
         <FormField label="الوصف"><Textarea name="description" defaultValue={project?.description ?? ''} rows={2} /></FormField>
@@ -134,6 +141,16 @@ function ProjectFormModal({
         </div>
 
         <FormField label="رابط فيديو (اختياري)"><Input name="video_url" defaultValue={project?.video_url ?? ''} /></FormField>
+
+        <FormField label="الأنظمة والخدمات المنفذة (افصل بينها بفاصلة)">
+          <Input name="tags" defaultValue={Array.isArray(project?.tags) ? project.tags.join(', ') : ''} placeholder="فلترة, تدفئة, إضاءة" />
+        </FormField>
+
+        <div className="border-t pt-4 space-y-4">
+          <p className="text-sm font-semibold text-gray-700">SEO</p>
+          <FormField label="عنوان SEO"><Input name="meta_title" defaultValue={project?.meta_title ?? ''} /></FormField>
+          <FormField label="وصف SEO"><Textarea name="meta_description" defaultValue={project?.meta_description ?? ''} rows={2} /></FormField>
+        </div>
 
         <div className="flex gap-6">
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_published" defaultChecked={project?.is_published ?? true} /> منشور</label>
