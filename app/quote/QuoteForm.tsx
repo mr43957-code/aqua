@@ -9,10 +9,10 @@ import { CheckCircle } from 'lucide-react';
 
 const initialState: QuoteResult = {};
 
-function QuoteFormInner({ services }: { services: { id: string; title: string }[] }) {
+function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: string; title: string }[]; defaultServiceId?: string }) {
   const [state, formAction] = useActionState(submitQuoteAction, initialState);
   const searchParams = useSearchParams();
-  const serviceId = searchParams.get('service') || '';
+  const serviceId = searchParams.get('service') || defaultServiceId || '';
 
   if (state.success) {
     return (
@@ -103,10 +103,10 @@ function QuoteFormInner({ services }: { services: { id: string; title: string }[
   );
 }
 
-export default function QuoteForm({ services = [] }: { services?: { id: string; title: string }[] }) {
+export default function QuoteForm({ services = [], defaultServiceId = '' }: { services?: { id: string; title: string }[]; defaultServiceId?: string }) {
   return (
     <Suspense fallback={<div className="animate-pulse space-y-3">{Array.from({length:4}).map((_,i)=><div key={i} className="h-10 bg-gray-100 rounded-xl"/>)}</div>}>
-      <QuoteFormInner services={services} />
+      <QuoteFormInner services={services} defaultServiceId={defaultServiceId} />
     </Suspense>
   );
 }

@@ -6,6 +6,7 @@ import { createNotification, logActivity } from '@/lib/utils/logger';
 import { cartItemsSchema, checkoutCustomerSchema, firstZodError } from '@/lib/utils/validation';
 import { checkRateLimit, getClientIp } from '@/lib/utils/rate-limit';
 import { escapeHtml, mailRows, sendAdminEmail } from '@/lib/utils/mail';
+import { productUnitPrice } from '@/lib/catalog';
 
 // لا نثق بأي سعر أو اسم قادم من العميل — نرسل المعرّفات والكميات فقط.
 type CartItemInput = { productId: string; quantity: number };
@@ -75,7 +76,7 @@ export async function submitOrderAction(
     const orderItems = ids.map((productId) => {
       const product = productMap.get(productId)!;
       const quantity = quantityByProduct.get(productId)!;
-      const unitPrice = Number(product.sale_price ?? product.price ?? 0);
+      const unitPrice = productUnitPrice(product);
       return {
         productId,
         name: product.name,

@@ -12,6 +12,8 @@ import Modal from '@/components/ui/Modal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FormField, Input, Select, Textarea } from '@/components/ui/Input';
 import ImageUpload from '@/components/admin/ImageUpload';
+import GalleryUpload from '@/components/admin/GalleryUpload';
+import AttributesEditor from '@/components/admin/AttributesEditor';
 import DataTable, { type Column } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Plus, Edit, Trash2, Star, Tag, Award, Package } from 'lucide-react';
@@ -187,10 +189,11 @@ function ProductFormModal({
 }: { product: Product | null; categories: ProductCategory[]; brands: Brand[]; onClose: () => void }) {
   const [isPending, startTransition] = useTransition();
   const [image, setImage] = useState(product?.image_url ?? '');
+  const [gallery, setGallery] = useState<string[]>(Array.isArray(product?.gallery) ? product.gallery : []);
 
   const handleSubmit = (formData: FormData) => {
     formData.set('image_url', image);
-    formData.set('gallery', JSON.stringify(product?.gallery ?? []));
+    formData.set('gallery', JSON.stringify(gallery));
     startTransition(async () => {
       try {
         if (product) await updateProductAction(product.id, formData);
@@ -205,6 +208,9 @@ function ProductFormModal({
     <Modal isOpen onClose={onClose} title={product ? 'تعديل المنتج' : 'منتج جديد'} size="xl">
       <form action={handleSubmit} className="space-y-4">
         <FormField label="صورة المنتج"><ImageUpload value={image} onChange={setImage} folder="products" /></FormField>
+        <FormField label="صور إضافية (معرض المنتج)">
+          <GalleryUpload value={gallery} onChange={setGallery} folder="products" />
+        </FormField>
         <div className="grid grid-cols-2 gap-4">
           <FormField label="اسم المنتج" required><Input name="name" required defaultValue={product?.name} /></FormField>
           <FormField label="SKU / الكود"><Input name="sku" defaultValue={product?.sku ?? ''} /></FormField>
@@ -243,6 +249,8 @@ function ProductFormModal({
           </FormField>
           <FormField label="الكمية بالمخزون"><Input name="stock_quantity" type="number" defaultValue={product?.stock_quantity ?? ''} /></FormField>
         </div>
+
+        <AttributesEditor product={product} />
 
         <div className="border-t pt-4 space-y-4">
           <p className="text-sm font-semibold text-gray-700">SEO</p>
