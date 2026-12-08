@@ -8,8 +8,11 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   Check,
   ClipboardCheck,
+  Copy,
+  Droplets,
   Gauge,
   Info,
   Layers,
@@ -18,6 +21,7 @@ import {
   Ruler,
   ShieldCheck,
   Sparkles,
+  Wallet,
   Waves,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -47,7 +51,22 @@ import {
   resolveOptions,
   validateQuestion,
 } from '@/lib/wizard/questions';
-import { buildMessage, buildQuoteInput, depthText, sizeNotes, sizeText, withHeaterSuggestion } from '@/lib/wizard/summary';
+import {
+  budgetText,
+  buildMessage,
+  buildQuoteInput,
+  depthEditId,
+  depthText,
+  disinfectionText,
+  issuesText,
+  profileText,
+  selectedAddonLabels,
+  sizeEditId,
+  sizeNotes,
+  sizeText,
+  timelineText,
+  withHeaterSuggestion,
+} from '@/lib/wizard/summary';
 import { RESULT_ID } from '@/lib/wizard/types';
 import type { WizardAnswers } from '@/lib/wizard/types';
 
@@ -65,6 +84,7 @@ const CATEGORY_LABELS: Record<QuoteLineCategory, string> = {
 const QUESTION_ICONS: Record<string, LucideIcon> = {
   service: Waves,
   usage: Sparkles,
+  useProfile: Sparkles,
   sizeKnowledge: Ruler,
   sizeClass: Ruler,
   shape: Ruler,
@@ -79,9 +99,16 @@ const QUESTION_ICONS: Record<string, LucideIcon> = {
   equipment: Gauge,
   heating: Gauge,
   heater: Gauge,
+  coverIntent: ShieldCheck,
+  disinfection: Droplets,
+  renovationIssues: ClipboardCheck,
   addons: Layers,
   surroundings: Layers,
+  fenceNeeded: ShieldCheck,
+  fenceLength: Ruler,
   maintenanceMonths: ClipboardCheck,
+  timeline: CalendarDays,
+  budget: Wallet,
   contact: ClipboardCheck,
 };
 
@@ -112,6 +139,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
   const [history, setHistory] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [prepared, setPrepared] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const reduced = useReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -193,6 +221,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
     setAnswers((prev) => ({ ...prev, [key]: value }));
     setError('');
     setPrepared(false);
+    setCopied(false);
   };
 
   const setNumber = (key: string, raw: string) => {
@@ -230,6 +259,17 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
     setPrepared(false);
   };
 
+  /** القفز المباشر لسؤال سابق من ملخص النتائج */
+  const jumpTo = (id: string) => {
+    setHistory((prev) => {
+      const index = prev.indexOf(id);
+      return index >= 0 ? prev.slice(0, index) : prev;
+    });
+    setCurrentId(id);
+    setError('');
+    setPrepared(false);
+  };
+
   const restart = () => {
     if (!window.confirm('هل تريد مسح إجاباتك والبدء من جديد؟')) return;
     try {
@@ -263,6 +303,18 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
     }
     setError('');
     setPrepared(true);
+  };
+
+  const copySummary = async () => {
+    if (!ensureContact()) return;
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+      setError('');
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError('تعذّر نسخ الملخص. يمكنك استخدام زر الطباعة أو واتساب بدلًا من ذلك.');
+    }
   };
 
   const printSummary = () => {
@@ -374,6 +426,63 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
 
   const message = useMemo(() => buildMessage(answers, input, quote), [answers, input, quote]);
   const QuestionIcon = (question && QUESTION_ICONS[question.id]) || Gauge;
+
+  const answerRows = useMemo(() => {
+    const rows: Array<{ label: string; value: string; edit?: string }> = [];
+    const service = input.serviceType;
+
+    rows.push({ label: 'المقاس', value: sizeText(answers), edit: sizeEditId(answers) });
+    rows.push({ label: 'العمق', value: depthText(answers), edit: depthEditId(answers) });
+
+    if (service !== 'maintenance') {
+      const profile = profileText(answers);
+      if (profile) rows.push({ label: 'طبيعة الاستخدام', value: profile, edit: 'useProfile' });
+    }
+
+    if (service === 'new_pool') {
+      rows.push({ label: 'الإنشاء', value: CONSTRUCTION_LABELS[input.construction], edit: 'construction' });
+    }
+
+    if (service === 'new_pool' || service === 'renovation') {
+      rows.push({ label: 'نظام الدورة', value: CIRCULATION_LABELS[input.circulationSystem], edit: 'circulation' });
+      rows.push({ label: 'التشطيب', value: FINISH_LABELS[input.finish], edit: 'finish' });
+    }
+
+    if (service !== 'maintenance') {
+      rows.push({ label: 'المعدات', value: EQUIPMENT_LABELS[input.equipmentTier], edit: 'equipment' });
+      rows.push({
+        label: 'التسخين',
+        value: `${HEATING_LABELS[input.heatingType]}${input.heaterCapacityKw > 0 ? ` (${formatQty(input.heaterCapacityKw)} kW)` : ''}`,
+        edit: 'heating',
+      });
+      const disinfection = disinfectionText(answers);
+      if (disinfection) rows.push({ label: 'التعقيم', value: disinfection, edit: 'disinfection' });
+    }
+
+    if (service === 'renovation') {
+      const issues = issuesText(answers);
+      if (issues) rows.push({ label: 'مشاكل التجديد', value: issues, edit: 'renovationIssues' });
+    }
+
+    if (input.fenceLength > 0) {
+      rows.push({ label: 'سور الحماية', value: `${formatQty(input.fenceLength)} م.ط`, edit: 'fenceLength' });
+    }
+
+    if (service === 'maintenance') {
+      rows.push({ label: 'مدة العقد', value: `${input.maintenanceMonths} شهر`, edit: 'maintenanceMonths' });
+    }
+
+    const addons = selectedAddonLabels(answers, service);
+    if (addons.length) rows.push({ label: 'الإضافات', value: addons.join('، '), edit: 'addons' });
+
+    const timeline = timelineText(answers);
+    if (timeline) rows.push({ label: 'موعد البدء', value: timeline, edit: 'timeline' });
+
+    const budget = budgetText(answers);
+    if (budget) rows.push({ label: 'الميزانية', value: budget, edit: 'budget' });
+
+    return rows;
+  }, [answers, input]);
 
   return (
     <section id="quote" className="section-pad relative overflow-hidden bg-navy-950 text-white">
@@ -708,35 +817,32 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                   </div>
 
                   <div className="rounded-2xl border border-navy-900/10 p-4">
-                    <p className="text-xs font-semibold text-navy-900/70">إجاباتك</p>
+                    <p className="flex items-center justify-between gap-2 text-xs font-semibold text-navy-900/70">
+                      <span>إجاباتك</span>
+                      <span className="text-[10px] font-normal text-muted">اضغط «تعديل» لتغيير أي إجابة</span>
+                    </p>
                     <dl className="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
-                      <div className="flex justify-between gap-3 border-b border-navy-900/[0.06] pb-1.5">
-                        <dt className="text-muted">المقاس</dt>
-                        <dd className="font-semibold text-navy-900">{sizeText(answers)}</dd>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-navy-900/[0.06] pb-1.5">
-                        <dt className="text-muted">العمق</dt>
-                        <dd className="font-semibold text-navy-900">{depthText(answers)}</dd>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-navy-900/[0.06] pb-1.5">
-                        <dt className="text-muted">نظام الدورة</dt>
-                        <dd className="font-semibold text-navy-900">{CIRCULATION_LABELS[input.circulationSystem]}</dd>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-navy-900/[0.06] pb-1.5">
-                        <dt className="text-muted">التشطيب</dt>
-                        <dd className="font-semibold text-navy-900">{FINISH_LABELS[input.finish]}</dd>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-navy-900/[0.06] pb-1.5">
-                        <dt className="text-muted">المعدات</dt>
-                        <dd className="font-semibold text-navy-900">{EQUIPMENT_LABELS[input.equipmentTier]}</dd>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-navy-900/[0.06] pb-1.5">
-                        <dt className="text-muted">التسخين</dt>
-                        <dd className="font-semibold text-navy-900">
-                          {HEATING_LABELS[input.heatingType]}
-                          {input.heaterCapacityKw > 0 ? ` (${formatQty(input.heaterCapacityKw)} kW)` : ''}
-                        </dd>
-                      </div>
+                      {answerRows.map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex items-start justify-between gap-2 border-b border-navy-900/[0.06] pb-1.5"
+                        >
+                          <dt className="whitespace-nowrap text-muted">{row.label}</dt>
+                          <dd className="flex items-center gap-1.5 text-left font-semibold text-navy-900">
+                            <span>{row.value}</span>
+                            {row.edit && (
+                              <button
+                                type="button"
+                                onClick={() => jumpTo(row.edit as string)}
+                                className="rounded-md px-1.5 py-0.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50"
+                                aria-label={`تعديل ${row.label}`}
+                              >
+                                تعديل
+                              </button>
+                            )}
+                          </dd>
+                        </div>
+                      ))}
                     </dl>
                   </div>
 
@@ -812,6 +918,14 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                     >
                       <Printer className="h-4 w-4" />
                       طباعة / PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copySummary}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-navy-900/15 px-4 py-3 text-sm font-bold text-navy-900 transition hover:border-primary-300 hover:bg-primary-50"
+                    >
+                      <Copy className="h-4 w-4" />
+                      {copied ? 'تم النسخ' : 'نسخ الملخص'}
                     </button>
                   </div>
 

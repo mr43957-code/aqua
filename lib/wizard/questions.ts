@@ -73,7 +73,50 @@ const SHAPE_OPTIONS: WizardOption[] = [
   { value: 'circle', label: 'دائري', hint: 'نحتاج القطر فقط.' },
   { value: 'oval', label: 'بيضاوي', hint: 'طول وعرض.' },
   { value: 'freeform', label: 'حر / غير منتظم', hint: 'نحتاج المساحة التقريبية.' },
+  { value: 'lshape', label: 'شكل L أو مركّب', hint: 'نحتاج المساحة والمحيط التقريبيين.' },
 ];
+
+const FREEFORM_SHAPES = new Set(['freeform', 'lshape']);
+
+/** تسميات تُستخدم في الملخص والرسائل */
+export const PROFILE_LABELS: Record<string, string> = {
+  family: 'عائلة وأطفال',
+  fitness: 'سباحة للياقة',
+  relax: 'استرخاء وسبا',
+  sport: 'تدريب رياضي / مدارس',
+  hosting: 'ضيوف ومناسبات',
+};
+
+export const TIMELINE_LABELS: Record<string, string> = {
+  asap: 'في أسرع وقت — خلال شهر',
+  quarter: 'خلال 3 أشهر',
+  half: 'خلال 6 أشهر',
+  planning: 'أخطط فقط الآن',
+};
+
+export const BUDGET_LABELS: Record<string, string> = {
+  under_200k: 'أقل من 200 ألف جنيه',
+  '200_500k': '200 – 500 ألف جنيه',
+  '500_1m': '500 ألف – مليون جنيه',
+  over_1m: 'أكثر من مليون جنيه',
+  undecided: 'غير محدد بعد',
+};
+
+export const DISINFECTION_LABELS: Record<string, string> = {
+  chlorine: 'كلور تقليدي',
+  salt: 'نظام ملح',
+  unsure: 'لم يُحدد بعد',
+};
+
+export const ISSUE_LABELS: Record<string, string> = {
+  leak: 'تسريب أو نقص منسوب',
+  finish: 'تشطيبات متآكلة',
+  equipment: 'معدات قديمة أو معطلة',
+  insulation: 'عزل تالف',
+  electrical: 'إضاءة أو كهرباء ضعيفة',
+  unknown: 'لا أعرف بعد',
+};
+
 
 const SIZE_CLASS_AREAS: Record<string, number> = {
   small: 15,
@@ -110,6 +153,37 @@ const HEATING_HINTS: Record<string, string> = {
   heat_pump: 'كفاءة أعلى واستهلاك أقل.',
 };
 
+const PROFILE_HINTS: Record<string, string> = {
+  family: 'عمق ضحل آمن وعمق متوسط للعب.',
+  fitness: 'مساحة سباحة أطول وعمق أكبر.',
+  relax: 'أعماق أقل وراحة أكبر.',
+  sport: 'أعماق أكبر لتدريب السباحة.',
+  hosting: 'توازن بين الأمان والمساحة.',
+};
+
+const BUDGET_HINTS: Record<string, string> = {
+  under_200k: 'نرتب الأولويات ونقترح البدائل الاقتصادية.',
+  '200_500k': 'النطاق الأكثر شيوعًا للمسابح الخاصة.',
+  '500_1m': 'يسمح بتشطيبات ومعدات أعلى.',
+  over_1m: 'مسبح كبير أو مواصفات خاصة.',
+  undecided: 'سنقترح نطاقًا بعد مراجعة التفاصيل.',
+};
+
+/** أعماق مقترحة حسب طريقة الاستخدام — افتراضية وقابلة للتعديل */
+const PROFILE_DEPTHS: Record<string, { shallow: number; deep: number; uniform: number }> = {
+  family: { shallow: 1.2, deep: 1.7, uniform: 1.4 },
+  fitness: { shallow: 1.3, deep: 2.2, uniform: 1.8 },
+  relax: { shallow: 1.1, deep: 1.5, uniform: 1.3 },
+  sport: { shallow: 1.2, deep: 2.5, uniform: 1.8 },
+  hosting: { shallow: 1.2, deep: 1.8, uniform: 1.5 },
+};
+
+function depthDefaults(answers: WizardAnswers) {
+  const profile = typeof answers.useProfile === 'string' ? answers.useProfile : '';
+  return PROFILE_DEPTHS[profile] ?? { shallow: 1.2, deep: 2, uniform: 1.5 };
+}
+
+
 const SHAPES_WITH_SIDES = new Set(['rectangle', 'oval']);
 
 function dimensionFields(answers: WizardAnswers): WizardField[] {
@@ -144,7 +218,7 @@ export function hasCompleteSize(answers: WizardAnswers): boolean {
   if (answers.sizeKnowledge !== 'known') return false;
   const shape = answers.shape;
   if (typeof shape !== 'string') return false;
-  if (shape === 'freeform') return typeof answers.area === 'number' && answers.area > 0;
+  if (FREEFORM_SHAPES.has(shape)) return typeof answers.area === 'number' && answers.area > 0;
   if (shape === 'square') return typeof answers.side === 'number';
   if (shape === 'circle') return typeof answers.diameter === 'number';
   if (shape === 'oval') return typeof answers.ovalLength === 'number' && typeof answers.ovalWidth === 'number';
@@ -169,6 +243,14 @@ export const POOL_QUESTIONS: WizardQuestion[] = [
     title: 'أين سيُستخدم المسبح؟',
     subtitle: 'نوع الاستخدام يحدد سرعة تدوير المياه وكمية المعدات.',
     options: labelOptions(USAGE_LABELS, USAGE_HINTS),
+  },
+  {
+    id: 'useProfile',
+    kind: 'choice',
+    title: 'كيف سيُستخدم المسبح غالبًا؟',
+    subtitle: 'نضبط العمق المقترح حسب طريقة الاستخدام — يمكنك تعديله في الخطوة التالية.',
+    when: (answers) => answers.service !== 'maintenance',
+    options: labelOptions(PROFILE_LABELS, PROFILE_HINTS),
   },
   {
     id: 'sizeKnowledge',
@@ -200,22 +282,28 @@ export const POOL_QUESTIONS: WizardQuestion[] = [
     title: 'ما شكل المسبح؟',
     when: (answers) => answers.sizeKnowledge === 'known',
     options: SHAPE_OPTIONS,
-    next: (answers) => (answers.shape === 'freeform' ? 'freeformSize' : 'dimensions'),
+    next: (answers) => (FREEFORM_SHAPES.has(typeof answers.shape === 'string' ? answers.shape : '') ? 'freeformSize' : 'dimensions'),
   },
   {
     id: 'dimensions',
     kind: 'numbers',
     title: 'ما مقاسات المسبح؟',
     subtitle: 'بالمتر. يمكنك تعديل الأرقام لاحقًا.',
-    when: (answers) => answers.sizeKnowledge === 'known' && typeof answers.shape === 'string' && answers.shape !== 'freeform',
+    when: (answers) =>
+      answers.sizeKnowledge === 'known' &&
+      typeof answers.shape === 'string' &&
+      !FREEFORM_SHAPES.has(answers.shape),
     fields: dimensionFields,
   },
   {
     id: 'freeformSize',
     kind: 'numbers',
-    title: 'ما المساحة التقريبية للشكل الحر؟',
-    subtitle: 'المحيط اختياري — إدخاله يحسّن تقدير الحواف والتشطيبات.',
-    when: (answers) => answers.sizeKnowledge === 'known' && answers.shape === 'freeform',
+    title: 'ما مساحة الشكل ومحيطه؟',
+    subtitle: 'المحيط اختياري — إدخاله يحسّن تقدير الحواف والتشطيبات. للأشكال غير المنتظمة نستخدم مستطيلًا مكافئًا بنفس المساحة.',
+    when: (answers) =>
+      answers.sizeKnowledge === 'known' &&
+      typeof answers.shape === 'string' &&
+      FREEFORM_SHAPES.has(answers.shape),
     fields: [
       { key: 'area', label: 'مساحة المياه', suffix: 'م²', min: 1, max: 2000, step: 0.5, defaultValue: 30 },
       { key: 'perimeter', label: 'المحيط (اختياري)', suffix: 'متر طولي', min: 0, max: 400, step: 0.5, defaultValue: 0, hint: 'اتركه صفرًا إذا لم تعرفه.' },
@@ -237,20 +325,25 @@ export const POOL_QUESTIONS: WizardQuestion[] = [
     id: 'depthUniform',
     kind: 'numbers',
     title: 'ما عمق المسبح؟',
-    subtitle: 'العمق الثابت يبسّط التنفيذ.',
+    subtitle: 'العمق الثابت يبسّط التنفيذ — القيمة المقترحة حسب طريقة الاستخدام.',
     when: (answers) => answers.service === 'maintenance' || answers.depthMode === 'uniform',
-    fields: [{ key: 'depth', label: 'العمق', suffix: 'متر', min: 0.5, max: 6, step: 0.05, defaultValue: 1.5 }],
+    fields: (answers) => [
+      { key: 'depth', label: 'العمق', suffix: 'متر', min: 0.5, max: 6, step: 0.05, defaultValue: depthDefaults(answers).uniform },
+    ],
   },
   {
     id: 'depthRange',
     kind: 'numbers',
     title: 'ما العمق الضحل والعميق؟',
-    subtitle: 'الضحل للأطفال والوقوف، والعميق للسباحة.',
+    subtitle: 'القيم المقترحة حسب طريقة الاستخدام — عدّلها كما تحتاج.',
     when: (answers) => answers.depthMode === 'variable',
-    fields: [
-      { key: 'shallowDepth', label: 'العمق الضحل', suffix: 'متر', min: 0.5, max: 4, step: 0.05, defaultValue: 1.2 },
-      { key: 'deepDepth', label: 'العمق العميق', suffix: 'متر', min: 0.6, max: 6, step: 0.05, defaultValue: 2 },
-    ],
+    fields: (answers) => {
+      const defaults = depthDefaults(answers);
+      return [
+        { key: 'shallowDepth', label: 'العمق الضحل', suffix: 'متر', min: 0.5, max: 4, step: 0.05, defaultValue: defaults.shallow },
+        { key: 'deepDepth', label: 'العمق العميق', suffix: 'متر', min: 0.6, max: 6, step: 0.05, defaultValue: defaults.deep },
+      ];
+    },
   },
   {
     id: 'construction',
@@ -294,7 +387,7 @@ export const POOL_QUESTIONS: WizardQuestion[] = [
     subtitle: 'يُحسب التسخين والسخان المقترح حسب الحجم.',
     when: (answers) => answers.service !== 'maintenance',
     options: labelOptions(HEATING_LABELS, HEATING_HINTS),
-    next: (answers) => (answers.heating === 'none' ? 'addons' : 'heater'),
+    next: (answers) => (answers.heating === 'none' ? 'coverIntent' : 'heater'),
   },
   {
     id: 'heater',
@@ -305,32 +398,101 @@ export const POOL_QUESTIONS: WizardQuestion[] = [
     fields: [{ key: 'heaterCapacityKw', label: 'القدرة', suffix: 'kW', min: 0, max: 500, step: 1, defaultValue: 0, hint: 'اتركها صفرًا لاستخدام الاقتراح التلقائي.' }],
   },
   {
+    id: 'coverIntent',
+    kind: 'choice',
+    title: 'هل تريد غطاء للمسبح؟',
+    subtitle: 'الغطاء يقلل التبخر وفقد الحرارة ويحافظ على نظافة المياه.',
+    when: (answers) => answers.service !== 'maintenance',
+    options: [
+      { value: 'yes', label: 'نعم — أضف الغطاء', hint: 'يُضاف بند غطاء تقديري حسب مساحة المياه.' },
+      { value: 'no', label: 'لا — لاحقًا', hint: 'لن يُضاف بند الغطاء الآن.' },
+    ],
+  },
+  {
+    id: 'disinfection',
+    kind: 'choice',
+    title: 'أي نظام تعقيم تفضّل؟',
+    subtitle: 'يحدد بند نظام الملح ومتطلبات التشغيل — لا يؤثر على المقاسات.',
+    when: (answers) => answers.service !== 'maintenance',
+    options: [
+      { value: 'chlorine', label: 'كلور تقليدي', hint: 'أبسط تشغيل وأقل تكلفة أولية.' },
+      { value: 'salt', label: 'نظام ملح', hint: 'يُضاف بند نظام كلور بالملح إلى العرض.' },
+      { value: 'unsure', label: 'لا أعرف — اقترح لي', hint: 'يُحدد بعد حساب الحجم ومقارنة التشغيل.' },
+    ],
+  },
+  {
+    id: 'renovationIssues',
+    kind: 'multi',
+    title: 'ما المشاكل الحالية في المسبح؟',
+    subtitle: 'اختياري — تساعدنا في تجهيز المعاينة. لا تُضاف بنود تلقائيًا؛ اختر بنود التكسير/الاستبدال من الإضافات إن احتجتها.',
+    optional: true,
+    when: serviceIs('renovation'),
+    options: [
+      { value: 'leak', label: 'تسريب أو نقص منسوب', hint: 'يُفحص العزل والمواسير.' },
+      { value: 'finish', label: 'تشطيبات متآكلة أو متسخة', hint: 'قد تحتاج سفعًا أو إعادة تشطيب.' },
+      { value: 'equipment', label: 'معدات قديمة أو معطلة', hint: 'يمكن اختيار «استبدال المعدات» في الإضافات.' },
+      { value: 'insulation', label: 'عزل تالف', hint: 'يُراجع في المعاينة.' },
+      { value: 'electrical', label: 'إضاءة أو كهرباء ضعيفة', hint: 'يحتاج مراجعة كهربائية مختصة.' },
+      { value: 'unknown', label: 'لا أعرف بعد', hint: 'نفحصها معك في المعاينة.' },
+    ],
+    ctaLabel: 'متابعة',
+  },
+  {
     id: 'addons',
     kind: 'multi',
     title: 'هل تريد أي إضافات؟',
     subtitle: 'اختياري — يمكنك المتابعة بدون إضافات.',
     optional: true,
     when: (answers) => allowedAddons(answers.service as QuoteServiceType).length > 0,
-    options: (answers) =>
-      allowedAddons(answers.service as QuoteServiceType).map((addon) => ({
-        value: addon.key,
-        label: addon.label,
-        hint: addon.hint,
-      })),
+    options: (answers) => {
+      const service = answers.service as QuoteServiceType;
+      return allowedAddons(service)
+        .filter((addon) => {
+          if (addon.key === 'saltSystem' && answers.disinfection !== undefined) return false;
+          if (addon.key === 'cover' && answers.coverIntent !== undefined) return false;
+          return true;
+        })
+        .map((addon) => ({
+          value: addon.key,
+          label: addon.label,
+          hint: addon.hint,
+        }));
+    },
     ctaLabel: 'متابعة',
   },
   {
     id: 'surroundings',
     kind: 'numbers',
-    title: 'الأرضية المحيطة والحماية',
-    subtitle: 'اختياري — اتركها كما هي إن لم تكن متأكدًا.',
+    title: 'الأرضية المحيطة بالمسبح',
+    subtitle: 'اختياري — عرض الأرضية يؤثر على بند التشطيب.',
     optional: true,
     when: serviceIs('new_pool', 'renovation'),
     fields: [
       { key: 'deckWidth', label: 'عرض الأرضية حول المسبح', suffix: 'متر', min: 0, max: 10, step: 0.1, defaultValue: 1.2 },
-      { key: 'fenceLength', label: 'طول سور الحماية', suffix: 'متر طولي', min: 0, max: 500, step: 1, defaultValue: 0 },
     ],
     ctaLabel: 'متابعة',
+  },
+  {
+    id: 'fenceNeeded',
+    kind: 'choice',
+    title: 'هل تحتاج سور حماية حول المسبح؟',
+    subtitle: 'مهم للمسابح العائلية — يُحسب طوله في بند منفصل.',
+    when: serviceIs('new_pool', 'renovation'),
+    options: [
+      { value: 'yes', label: 'نعم — أضف سورًا', hint: 'سنطلب الطول التقريبي في الخطوة التالية.' },
+      { value: 'no', label: 'لا — يوجد سور بالفعل', hint: 'لن يُضاف بند السور.' },
+    ],
+    next: (answers) => (answers.fenceNeeded === 'yes' ? 'fenceLength' : 'timeline'),
+  },
+  {
+    id: 'fenceLength',
+    kind: 'numbers',
+    title: 'ما طول سور الحماية التقريبي؟',
+    subtitle: 'عادةً يساوي محيط منطقة المسبح — يمكن تعديله بعد المعاينة.',
+    when: (answers) => answers.fenceNeeded === 'yes',
+    fields: [
+      { key: 'fenceLength', label: 'طول السور', suffix: 'متر طولي', min: 0, max: 500, step: 1, defaultValue: 0, hint: 'اتركه صفرًا إن لم تعرف؛ لن يُضاف البند قبل تحديد الطول.' },
+    ],
   },
   {
     id: 'maintenanceMonths',
@@ -339,6 +501,20 @@ export const POOL_QUESTIONS: WizardQuestion[] = [
     subtitle: 'تُحسب قيمة الصيانة الشهرية من حجم المياه.',
     when: serviceIs('maintenance'),
     fields: [{ key: 'maintenanceMonths', label: 'المدة', suffix: 'شهر', min: 1, max: 60, step: 1, defaultValue: 12 }],
+  },
+  {
+    id: 'timeline',
+    kind: 'choice',
+    title: 'متى تريد البدء؟',
+    subtitle: 'يساعدنا في ترتيب فريق المعاينة والتنفيذ.',
+    options: labelOptions(TIMELINE_LABELS),
+  },
+  {
+    id: 'budget',
+    kind: 'choice',
+    title: 'ما الميزانية التقريبية للمشروع؟',
+    subtitle: 'لا نستخدمها لحساب رقم تلقائي — تساعدنا في اقتراح البدائل المناسبة.',
+    options: labelOptions(BUDGET_LABELS, BUDGET_HINTS),
   },
   {
     id: 'contact',

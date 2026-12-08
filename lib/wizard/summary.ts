@@ -23,10 +23,26 @@ import {
   formatEGP,
   formatQty,
 } from '../quote/pricing.ts';
-import { allowedAddons, sizeClassArea } from './questions.ts';
+import {
+  BUDGET_LABELS,
+  DISINFECTION_LABELS,
+  ISSUE_LABELS,
+  PROFILE_LABELS,
+  TIMELINE_LABELS,
+  allowedAddons,
+  sizeClassArea,
+} from './questions.ts';
 import type { WizardAnswers } from './types';
 
-type SizeNote = 'circle' | 'oval' | 'freeform-area' | 'freeform-perimeter' | 'size-class' | null;
+type SizeNote =
+  | 'circle'
+  | 'oval'
+  | 'freeform-area'
+  | 'freeform-perimeter'
+  | 'lshape-area'
+  | 'lshape-perimeter'
+  | 'size-class'
+  | null;
 
 function text(answers: WizardAnswers, key: string, fallback = ''): string {
   const value = answers[key];
@@ -77,9 +93,10 @@ export function resolveSize(answers: WizardAnswers): SizeResult {
     return { length, width, areaSurface: (Math.PI * length * minor) / 4, note: 'oval' };
   }
 
-  if (shape === 'freeform') {
+  if (shape === 'freeform' || shape === 'lshape') {
     const area = Math.max(num(answers, 'area', 30), 1);
     const perimeter = num(answers, 'perimeter', 0);
+    const isL = shape === 'lshape';
     if (perimeter > 0) {
       const semi = perimeter / 2;
       const discriminant = semi * semi - 4 * area;
@@ -88,12 +105,17 @@ export function resolveSize(answers: WizardAnswers): SizeResult {
         const length = (semi + delta) / 2;
         const width = area / length;
         if (length > 0 && width > 0) {
-          return { length, width, areaSurface: area, note: 'freeform-perimeter' };
+          return {
+            length,
+            width,
+            areaSurface: area,
+            note: isL ? 'lshape-perimeter' : 'freeform-perimeter',
+          };
         }
       }
     }
     const side = Math.sqrt(area);
-    return { length: side, width: side, areaSurface: area, note: 'freeform-area' };
+    return { length: side, width: side, areaSurface: area, note: isL ? 'lshape-area' : 'freeform-area' };
   }
 
   const length = num(answers, 'length', 8);
@@ -129,6 +151,9 @@ function buildAddons(answers: WizardAnswers, service: QuoteServiceType): QuoteAd
   for (const addon of allowedAddons(service)) {
     if (selected.has(addon.key)) addons[addon.key] = true;
   }
+  // أسئلة التعقيم والغطاء تُغذّي نفس بنود محرك التسعير دون تكرار
+  if (answers.disinfection === 'salt') addons.saltSystem = true;
+  if (answers.coverIntent === 'yes') addons.cover = true;
   return addons;
 }
 
@@ -151,7 +176,10 @@ export function buildQuoteInput(answers: WizardAnswers): QuoteInput {
     shallowDepth: depths.shallow,
     deepDepth: depths.deep,
     deckWidth: service === 'maintenance' || service === 'equipment' ? 0 : num(answers, 'deckWidth', 1.2),
-    fenceLength: service === 'maintenance' || service === 'equipment' ? 0 : num(answers, 'fenceLength', 0),
+    fenceLength:
+      service === 'maintenance' || service === 'equipment' || answers.fenceNeeded !== 'yes'
+        ? 0
+        : num(answers, 'fenceLength', 0),
     maintenanceMonths: service === 'maintenance' ? num(answers, 'maintenanceMonths', 12) : 12,
     addons: buildAddons(answers, service),
     name: text(answers, 'name'),
@@ -182,7 +210,52 @@ export function sizeText(answers: WizardAnswers): string {
     return `بيضاوي ${formatQty(num(answers, 'ovalLength', 10))} × ${formatQty(num(answers, 'ovalWidth', 5))} م`;
   }
   if (shape === 'freeform') return `شكل حر بمساحة ≈ ${formatQty(num(answers, 'area', 30))} م²`;
+  if (shape === 'lshape') return `شكل L/مركّب بمساحة ≈ ${formatQty(num(answers, 'area', 30))} م²`;
   return `${formatQty(num(answers, 'length', 8))} × ${formatQty(num(answers, 'width', 4))} م`;
+}
+
+/** نصوص مختصرة للأسئلة الجديدة تُستخدم في الملخص والرسائل */
+export function profileText(answers: WizardAnswers): string {
+  return PROFILE_LABELS[text(answers, 'useProfile')] ?? '';
+}
+
+export function timelineText(answers: WizardAnswers): string {
+  return TIMELINE_LABELS[text(answers, 'timeline')] ?? '';
+}
+
+export function budgetText(answers: WizardAnswers): string {
+  return BUDGET_LABELS[text(answers, 'budget')] ?? '';
+}
+
+export function disinfectionText(answers: WizardAnswers): string {
+  return DISINFECTION_LABELS[text(answers, 'disinfection')] ?? '';
+}
+
+export function issuesText(answers: WizardAnswers): string {
+  const labels = list(answers, 'renovationIssues')
+    .map((value) => ISSUE_LABELS[value])
+    .filter(Boolean);
+  return labels.join('، ');
+}
+
+/** الإضافات المختارة فعليًا بعد دمج أسئلة الملح والغطاء */
+export function selectedAddonLabels(answers: WizardAnswers, service: QuoteServiceType): string[] {
+  const addons = buildAddons(answers, service);
+  return allowedAddons(service)
+    .filter((addon) => addons[addon.key])
+    .map((addon) => addon.label);
+}
+
+/** السؤال الذي يعيد المستخدم لتعديل المقاس */
+export function sizeEditId(answers: WizardAnswers): string {
+  if (answers.sizeKnowledge === 'unknown') return 'sizeClass';
+  const shape = text(answers, 'shape', 'rectangle');
+  return shape === 'freeform' || shape === 'lshape' ? 'freeformSize' : 'dimensions';
+}
+
+/** السؤال الذي يعيد المستخدم لتعديل العمق */
+export function depthEditId(answers: WizardAnswers): string {
+  return answers.service === 'maintenance' || answers.depthMode === 'uniform' ? 'depthUniform' : 'depthRange';
 }
 
 export function depthText(answers: WizardAnswers): string {
@@ -204,12 +277,32 @@ export function sizeNotes(answers: WizardAnswers): string[] {
     notes.push('تم اشتقاق أبعاد مكافئة من مساحة الشكل الحر ومحيطه المدخل.');
   } else if (size.note === 'freeform-area') {
     notes.push('لم يُدخل محيط الشكل الحر؛ اعتُبر مربعًا مكافئًا لنفس المساحة، وقد يقل تقدير الحواف والتشطيبات.');
+  } else if (size.note === 'lshape-perimeter') {
+    notes.push('شكل L/المركّب حُوّل إلى مستطيل مكافئ بنفس المساحة باستخدام المحيط المدخل؛ الزوايا الداخلية والحواف تُقدَّر بعد المعاينة.');
+  } else if (size.note === 'lshape-area') {
+    notes.push('لم يُدخل محيط الشكل L/المركّب؛ اعتُبر مربعًا مكافئًا لنفس المساحة، وقد يقل تقدير الحواف والتشطيبات.');
   } else if (size.note === 'size-class') {
     notes.push('المقاس مُقدَّر من فئة المساحة بنسبة 2:1، ويُصحح بعد معاينة الموقع.');
   }
 
   if (answers.heating && answers.heating !== 'none') {
     notes.push('قدرة السخان المعروضة تقديرية من حجم المياه، وتحتاج حساب فقد حراري وبيانات كتالوج قبل الاعتماد.');
+  }
+
+  if (answers.disinfection === 'unsure') {
+    notes.push('لم يُحدد نظام التعقيم؛ نقارن الكلور التقليدي والملح بعد حساب الحجم، ولا يُضاف بند الملح تلقائيًا.');
+  }
+
+  if (answers.fenceNeeded === 'yes' && num(answers, 'fenceLength', 0) <= 0) {
+    notes.push('اخترت سور حماية لكن الطول غير محدد؛ لن يُضاف بند السور حتى تحدد الطول.');
+  }
+
+  if (answers.service === 'renovation' && list(answers, 'renovationIssues').length > 0) {
+    notes.push('مشاكل التجديد المحددة لا تضيف بنودًا تلقائيًا؛ تُراجع في المعاينة وتُضاف بنود التكسير/الاستبدال عند اختيارها.');
+  }
+
+  if (answers.timeline !== undefined || answers.budget !== undefined) {
+    notes.push('الجدول الزمني والميزانية لا يدخلان في حساب الكميات أو التكلفة؛ يُستخدمان لترتيب المعاينة واقتراح البدائل.');
   }
 
   notes.push('هذه النتائج تقديرية بناءً على إجاباتك، وتحتاج معاينة الموقع قبل عرض السعر النهائي.');
@@ -228,6 +321,7 @@ export function buildMessage(answers: WizardAnswers, input: QuoteInput, quote: Q
     `أرغب في عرض سعر — ${SERVICE_LABELS[service]}`,
     '',
     `• الاستخدام: ${USAGE_LABELS[input.usage] ?? input.usage}`,
+    service !== 'maintenance' && profileText(answers) ? `• طبيعة الاستخدام: ${profileText(answers)}` : '',
     `• المقاس: ${sizeText(answers)}`,
     `• العمق: ${depthText(answers)}`,
     `• مساحة المياه: ${formatQty(quote.metrics.waterSurface)} م² — الحجم: ${formatQty(quote.metrics.volume)} م³`,
@@ -238,11 +332,16 @@ export function buildMessage(answers: WizardAnswers, input: QuoteInput, quote: Q
     service !== 'maintenance'
       ? `• التسخين: ${HEATING_LABELS[input.heatingType]}${input.heaterCapacityKw > 0 ? ` (${formatQty(input.heaterCapacityKw)} kW)` : ''}`
       : '',
+    service !== 'maintenance' && disinfectionText(answers) ? `• نظام التعقيم: ${disinfectionText(answers)}` : '',
+    service === 'renovation' && issuesText(answers) ? `• مشاكل التجديد: ${issuesText(answers)}` : '',
+    input.fenceLength > 0 ? `• سور الحماية: ${formatQty(input.fenceLength)} م.ط` : '',
     service === 'maintenance' ? `• مدة العقد: ${input.maintenanceMonths} شهر` : '',
     service === 'maintenance'
       ? `• الصيانة الشهرية التقديرية: ${quote.priced ? formatEGP(quote.maintenanceMonthly) : 'قيد الاعتماد'}`
       : '',
     addonLabels.length ? `• إضافات: ${addonLabels.join('، ')}` : '',
+    timelineText(answers) ? `• موعد البدء: ${timelineText(answers)}` : '',
+    budgetText(answers) ? `• الميزانية التقريبية: ${budgetText(answers)}` : '',
     input.notes.trim() ? `• ملاحظات: ${input.notes.trim()}` : '',
     '',
     `• الاسم: ${input.name.trim()}`,

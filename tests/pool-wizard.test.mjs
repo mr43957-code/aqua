@@ -10,9 +10,11 @@ import {
   firstQuestionId,
   getQuestion,
   nextQuestionId,
+  resolveOptions,
   validateQuestion,
 } from '../lib/wizard/questions.ts';
 import {
+  buildMessage,
   buildQuoteInput,
   resolveSize,
   sizeNotes,
@@ -98,7 +100,7 @@ test('5) العمق المتغير يولد سؤال العمق الضحل/ال�
 
 test('6) اختيار التسخين يحدد السؤال التالي', () => {
   assert.equal(nextQuestionId('heating', { service: 'new_pool', heating: 'electric' }), 'heater');
-  assert.equal(nextQuestionId('heating', { service: 'new_pool', heating: 'none' }), 'addons');
+  assert.equal(nextQuestionId('heating', { service: 'new_pool', heating: 'none' }), 'coverIntent');
 });
 
 test('7) الصيانة تتخطى أسئلة الإنشاء والتشطيب والمعدات', () => {
@@ -262,4 +264,145 @@ test('14) تكامل: إجابات كاملة تنتج حجومًا وبندا �
   assert.ok(quote.lines.some((line) => line.key === 'salt'));
   assert.ok(quote.lines.some((line) => line.key === 'cover'));
   assert.equal(input.name, 'أحمد');
+});
+
+test('15) شكل L/المركّب يذهب لسؤال المساحة ويُعالَج كمستطيل مكافئ', () => {
+  const answers = {
+    service: 'new_pool',
+    usage: 'villa',
+    sizeKnowledge: 'known',
+    shape: 'lshape',
+    area: 48,
+    perimeter: 34,
+    ...contact,
+  };
+  const path = buildPath(answers);
+  assert.ok(path.includes('freeformSize'));
+  assert.ok(!path.includes('dimensions'));
+
+  const size = resolveSize(answers);
+  assert.equal(size.note, 'lshape-perimeter');
+  assert.ok(Math.abs(size.length * size.width - 48) < 1e-9);
+
+  const notes = sizeNotes(answers);
+  assert.ok(notes.some((note) => note.includes('شكل L')));
+});
+
+test('16) سؤالا التعقيم والغطاء يغذيان بنود محرك التسعير دون تكرار', () => {
+  const base = {
+    service: 'new_pool',
+    usage: 'villa',
+    sizeKnowledge: 'known',
+    shape: 'rectangle',
+    length: 8,
+    width: 4,
+    depthMode: 'uniform',
+    depth: 1.5,
+    construction: 'concrete',
+    circulation: 'skimmer',
+    finish: 'standard',
+    equipment: 'standard',
+    heating: 'none',
+  };
+  const input = buildQuoteInput({ ...base, disinfection: 'salt', coverIntent: 'yes' });
+  assert.equal(input.addons.saltSystem, true);
+  assert.equal(input.addons.cover, true);
+
+  const quote = calculateQuote(input, DEFAULT_QUOTE_PRICING);
+  assert.ok(quote.lines.some((line) => line.key === 'salt'));
+  assert.ok(quote.lines.some((line) => line.key === 'cover'));
+
+  const off = buildQuoteInput({ ...base, disinfection: 'chlorine', coverIntent: 'no' });
+  assert.equal(off.addons.saltSystem, false);
+  assert.equal(off.addons.cover, false);
+
+  const addonsQuestion = getQuestion('addons');
+  assert.ok(addonsQuestion);
+  const values = resolveOptions(addonsQuestion, {
+    ...base,
+    disinfection: 'salt',
+    coverIntent: 'yes',
+  }).map((option) => option.value);
+  assert.ok(!values.includes('saltSystem'));
+  assert.ok(!values.includes('cover'));
+});
+
+test('17) سور الحماية سؤال مستقل ولا يضيف بندًا بطول صفر', () => {
+  const yes = buildPath({
+    service: 'new_pool',
+    usage: 'villa',
+    sizeKnowledge: 'known',
+    shape: 'rectangle',
+    length: 8,
+    width: 4,
+    depthMode: 'uniform',
+    depth: 1.5,
+    fenceNeeded: 'yes',
+    fenceLength: 32,
+    ...contact,
+  });
+  assert.ok(yes.includes('fenceLength'));
+  assert.equal(nextQuestionId('fenceNeeded', { service: 'new_pool', fenceNeeded: 'no' }), 'timeline');
+
+  const withFence = buildQuoteInput({ service: 'new_pool', fenceNeeded: 'yes', fenceLength: 32 });
+  assert.equal(withFence.fenceLength, 32);
+
+  const withoutFence = buildQuoteInput({ service: 'new_pool', fenceNeeded: 'no', fenceLength: 32 });
+  assert.equal(withoutFence.fenceLength, 0);
+
+  const notes = sizeNotes({ service: 'new_pool', fenceNeeded: 'yes', fenceLength: 0 });
+  assert.ok(notes.some((note) => note.includes('طول السور') || note.includes('بند السور')));
+});
+
+test('18) طريقة الاستخدام تضبط الأعماق الافتراضية القابلة للتعديل', () => {
+  const range = getQuestion('depthRange');
+  assert.ok(range);
+  const family = applyDefaults(range, { useProfile: 'family' });
+  assert.equal(family.shallowDepth, 1.2);
+  assert.equal(family.deepDepth, 1.7);
+
+  const sport = applyDefaults(range, { useProfile: 'sport' });
+  assert.equal(sport.shallowDepth, 1.2);
+  assert.equal(sport.deepDepth, 2.5);
+
+  const uniform = getQuestion('depthUniform');
+  assert.ok(uniform);
+  const relax = applyDefaults(uniform, { useProfile: 'relax' });
+  assert.equal(relax.depth, 1.3);
+});
+
+test('19) الجدول الزمني والميزانية يظهران في الرسالة ولا يغيران الحساب', () => {
+  const answers = {
+    service: 'new_pool',
+    usage: 'villa',
+    useProfile: 'family',
+    sizeKnowledge: 'known',
+    shape: 'rectangle',
+    length: 8,
+    width: 4,
+    depthMode: 'uniform',
+    depth: 1.5,
+    construction: 'concrete',
+    circulation: 'skimmer',
+    finish: 'standard',
+    equipment: 'standard',
+    heating: 'none',
+    disinfection: 'salt',
+    coverIntent: 'yes',
+    timeline: 'quarter',
+    budget: '500_1m',
+    ...contact,
+  };
+  const withoutMeta = buildQuoteInput({ ...answers, timeline: undefined, budget: undefined });
+  const input = buildQuoteInput(answers);
+  const quote = calculateQuote(input, DEFAULT_QUOTE_PRICING);
+  assert.equal(input.length, withoutMeta.length);
+  assert.equal(input.width, withoutMeta.width);
+  assert.equal(input.addons.saltSystem, true);
+
+  const message = buildMessage(answers, input, quote);
+  assert.match(message, /موعد البدء/);
+  assert.match(message, /خلال 3 أشهر/);
+  assert.match(message, /الميزانية/);
+  assert.match(message, /نظام التعقيم: نظام ملح/);
 });
