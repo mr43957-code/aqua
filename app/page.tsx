@@ -10,7 +10,7 @@ import PartnersMarquee, { type Partner } from '@/components/public/PartnersMarqu
 import AboutMosaic from '@/components/public/AboutMosaic';
 import ServicesShowcase from '@/components/public/ServicesShowcase';
 import ProjectsShowcase from '@/components/public/ProjectsShowcase';
-import QuoteCalculator from '@/components/public/QuoteCalculator';
+import PoolWizard from '@/components/public/PoolWizard';
 import ProcessTimeline from '@/components/public/ProcessTimeline';
 import GalleryGrid from '@/components/public/GalleryGrid';
 import FeaturedProducts from '@/components/public/FeaturedProducts';
@@ -141,7 +141,7 @@ export default async function HomePage() {
 
         <ProjectsShowcase projects={projects} />
 
-        <QuoteCalculator pricing={quotePricing} />
+        <PoolWizard pricing={quotePricing} />
 
         <ProcessTimeline />
 
