@@ -1,5 +1,6 @@
 // app/quote/page.tsx - Server Component
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
@@ -30,6 +31,23 @@ export default async function QuotePage() {
     <PublicLayout>
       <Breadcrumbs crumbs={[{ label: 'طلب عرض سعر' }]} />
       <PageHero title="حاسبة المقاسات وعرض السعر" subtitle="احسب مقاسات مسبحك، شاهد البنود التقديرية، وأرسل طلبك في دقائق" pageKey="quote" />
+
+      <div className="max-w-5xl mx-auto px-4 pt-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-primary-100 bg-primary-50/70 p-5">
+          <div>
+            <h2 className="text-base font-bold text-gray-900">تحتاج تصميمًا هندسيًا أعمق؟</h2>
+            <p className="mt-1 text-sm text-gray-600">
+              استوديو التصميم الهندسي يحسب الهيدروليك والمواسير وTDH والمضخات والفلاتر والكيمياء والتسخين والحصر المدني وBOQ مع تقرير قابل للمراجعة.
+            </p>
+          </div>
+          <Link
+            href="/design"
+            className="shrink-0 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-primary-700"
+          >
+            فتح استوديو التصميم الهندسي
+          </Link>
+        </div>
+      </div>
 
       <QuoteCalculator pricing={pricing} />
 
