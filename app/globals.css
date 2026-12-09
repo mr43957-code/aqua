@@ -8,7 +8,7 @@
   --aqua: #14b8c4;
   --sand: #e9dcc3;
   --water: #f7fbfc;
-  --muted: #647a84;
+  --muted: #5c7280;
   --line: #dfe9ec;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-soft: 0 18px 60px -30px rgba(6, 40, 61, 0.38);
@@ -34,7 +34,7 @@ div[id='quote-contact'] {
 }
 
 ::selection {
-  background-color: var(--aqua);
+  background-color: #0d7f8c;
   color: #fff;
 }
 
@@ -66,7 +66,7 @@ div[id='quote-contact'] {
     font-family: var(--font-display), 'Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   }
   :focus-visible {
-    outline: 2px solid var(--aqua);
+    outline: 2px solid #0d7f8c;
     outline-offset: 3px;
   }
   a, button {
@@ -124,7 +124,7 @@ div[id='quote-contact'] {
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    color: var(--aqua);
+    color: #0b6d79;
     text-transform: uppercase;
   }
   .eyebrow::before {
@@ -160,13 +160,13 @@ div[id='quote-contact'] {
     transform: none;
   }
   .btn-primary {
-    background: var(--aqua);
+    background: #0d7f8c;
     color: #fff;
-    box-shadow: 0 16px 38px -18px rgba(20, 184, 196, 0.75);
+    box-shadow: 0 16px 38px -18px rgba(13, 127, 140, 0.6);
   }
   .btn-primary:hover {
-    background: #0f9fae;
-    box-shadow: 0 22px 48px -20px rgba(20, 184, 196, 0.8);
+    background: #0b6d79;
+    box-shadow: 0 22px 48px -20px rgba(13, 127, 140, 0.7);
   }
   .btn-dark {
     background: var(--navy);

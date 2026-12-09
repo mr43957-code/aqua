@@ -106,7 +106,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
         isHome ? 'fixed inset-x-0 top-0' : 'sticky top-0',
         solid
           ? 'border-b border-white/10 bg-navy-950/95 shadow-[0_18px_50px_-30px_rgba(3,26,41,.8)] backdrop-blur-xl'
-          : 'border-b border-white/5 bg-navy-950/35 backdrop-blur-md'
+          : 'border-b border-white/10 bg-navy-950/80 backdrop-blur-md'
       )}
     >
       {announcement && (
@@ -116,7 +116,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
       )}
 
       <div className="shell flex h-[78px] items-center justify-between gap-3">
-        <Link href="/" className="group flex flex-shrink-0 items-center gap-2.5" aria-label={siteName}>
+        <Link href="/" className="group flex flex-shrink-0 items-center gap-2.5" aria-label={`${siteName} WATER SYSTEMS`}>
           {logoUrl ? (
             <span className="relative h-11 w-11 overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-1">
               <Image src={logoUrl} alt={siteName} fill sizes="44px" className="object-contain" />
@@ -128,7 +128,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           )}
           <span className="hidden flex-col leading-none sm:flex">
             <span className="font-display text-lg font-bold text-white">{siteName}</span>
-            <span className="mt-1 text-[9px] font-medium tracking-[0.2em] text-primary-300/80">WATER SYSTEMS</span>
+            <span className="mt-1 text-[10px] font-medium tracking-[0.2em] text-white/75">WATER SYSTEMS</span>
           </span>
         </Link>
 
@@ -157,7 +157,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <Link href="/quote" className="btn btn-primary !hidden !min-h-10 !px-4 !text-xs md:!inline-flex">
+          <Link href="/#quote" className="btn btn-primary !hidden !min-h-10 !px-4 !text-xs md:!inline-flex">
             اطلب عرض سعر
             <ArrowUpLeft className="h-3.5 w-3.5" />
           </Link>
@@ -243,7 +243,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث في الموقع..."
               aria-label="ابحث في الموقع"
-              className="field !border-white/10 !bg-white/10 !text-white placeholder:!text-white/40"
+              className="field !border-white/10 !bg-white/10 !text-white placeholder:!text-white/60"
             />
             <button type="submit" className="btn btn-primary !min-h-11 !px-5">
               بحث
@@ -279,7 +279,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
                   )}
                 >
                   <span>{l.label}</span>
-                  <span className="font-mono text-[10px] tracking-widest text-white/30">
+                  <span className="font-mono text-[10px] tracking-widest text-white/55">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                 </Link>
@@ -288,7 +288,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           </nav>
 
           <div className="shell grid gap-2 border-t border-white/10 py-4 sm:grid-cols-2">
-            <Link href="/quote" onClick={() => setMobileOpen(false)} className="btn btn-primary w-full">
+            <Link href="/#quote" onClick={() => setMobileOpen(false)} className="btn btn-primary w-full">
               اطلب عرض سعر
               <ArrowUpLeft className="h-4 w-4" />
             </Link>
@@ -300,7 +300,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
               <Phone className="h-4 w-4 text-primary-300" />
               <span dir="ltr">{displayPhone}</span>
             </a>
-            <Link href="/track" onClick={() => setMobileOpen(false)} className="py-2 text-center text-xs text-white/45 hover:text-white sm:col-span-2">
+            <Link href="/track" onClick={() => setMobileOpen(false)} className="py-2 text-center text-xs text-white/60 hover:text-white sm:col-span-2">
               تتبع طلبي
             </Link>
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-white/10 pt-3 text-xs text-white/55 sm:col-span-2">

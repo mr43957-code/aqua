@@ -61,7 +61,7 @@ export default function AboutMosaic({ images, description }: Props) {
           <div className="mt-8 space-y-3">
             {capabilities.map((item) => (
               <div key={item.title} className="group flex items-start gap-4 rounded-2xl border border-navy-900/[0.07] bg-water/70 p-4 transition hover:border-primary-200 hover:bg-white hover:shadow-soft">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition group-hover:bg-primary-500 group-hover:text-white">
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition group-hover:bg-primary-600 group-hover:text-white">
                   <item.icon className="h-[18px] w-[18px]" />
                 </span>
                 <div>
@@ -108,7 +108,7 @@ export default function AboutMosaic({ images, description }: Props) {
           <div className="absolute bottom-[8%] right-[4%] z-30 flex h-24 w-24 flex-col items-center justify-center rounded-full border border-primary-500/20 bg-navy-900 text-center text-white shadow-float sm:h-28 sm:w-28">
             <Waves className="mb-1 h-5 w-5 text-primary-300" />
             <span className="font-display text-[11px] font-bold leading-tight">أكوا فيجن</span>
-            <span className="mt-1 text-[8px] tracking-[0.16em] text-white/45">WATER SYSTEMS</span>
+            <span className="mt-1 text-[10px] tracking-[0.16em] text-white/60">WATER SYSTEMS</span>
           </div>
         </div>
       </div>

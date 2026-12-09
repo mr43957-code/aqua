@@ -83,8 +83,8 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
   }
 
   const title = current.title || fallbackTitle;
-  const primaryHref = current.button_url || '/quote';
-  const primaryLabel = current.button_text || 'اطلب عرض سعر';
+  const primaryHref = current.button_url || '/#quote';
+  const primaryLabel = current.button_text || 'صمّم مسبحك الآن';
   const secondaryHref = current.button_secondary_url || '/services';
   const secondaryLabel = current.button_secondary_text || 'استكشف الخدمات';
 
@@ -247,7 +247,7 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
                 ))}
               </div>
             )}
-            <span className="hidden text-[10px] tracking-[0.18em] text-white/35 md:inline">SCROLL</span>
+            <span className="hidden text-[10px] tracking-[0.18em] text-white/55 md:inline">SCROLL</span>
             <span className="relative flex h-8 w-5 items-start justify-center rounded-full border border-white/25">
               <span className="mt-1.5 h-1.5 w-1 rounded-full bg-primary-300 animate-scroll-cue" />
             </span>
