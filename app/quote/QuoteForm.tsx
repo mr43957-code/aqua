@@ -32,27 +32,27 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-navy-800 mb-1.5">الاسم الكامل *</label>
-          <input name="name" required placeholder="محمد أحمد"
+          <label htmlFor="quote-name" className="block text-sm font-medium text-navy-800 mb-1.5">الاسم الكامل *</label>
+          <input id="quote-name" name="name" required placeholder="محمد أحمد" autoComplete="name"
             className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-navy-800 mb-1.5">رقم الهاتف *</label>
-          <input name="phone" required placeholder="01XXXXXXXXX"
+          <label htmlFor="quote-phone" className="block text-sm font-medium text-navy-800 mb-1.5">رقم الهاتف *</label>
+          <input id="quote-phone" name="phone" required placeholder="01XXXXXXXXX" autoComplete="tel" inputMode="tel"
             className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600" />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-navy-800 mb-1.5">البريد الإلكتروني</label>
-        <input name="email" type="email" placeholder="email@example.com"
+        <label htmlFor="quote-email" className="block text-sm font-medium text-navy-800 mb-1.5">البريد الإلكتروني</label>
+        <input id="quote-email" name="email" type="email" placeholder="email@example.com" autoComplete="email"
           className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600" />
       </div>
 
       {services.length > 0 && !serviceId && (
         <div>
-          <label className="block text-sm font-medium text-navy-800 mb-1.5">الخدمة المطلوبة</label>
-          <select name="service_id"
+          <label htmlFor="quote-service" className="block text-sm font-medium text-navy-800 mb-1.5">الخدمة المطلوبة</label>
+          <select id="quote-service" name="service_id"
             className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600">
             <option value="">اختر الخدمة...</option>
             {services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
@@ -62,8 +62,8 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-navy-800 mb-1.5">الميزانية التقريبية</label>
-          <select name="budget"
+          <label htmlFor="quote-budget" className="block text-sm font-medium text-navy-800 mb-1.5">الميزانية التقريبية</label>
+          <select id="quote-budget" name="budget"
             className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600">
             <option value="">غير محدد</option>
             <option value="أقل من 10,000 ج.م">أقل من 10,000 ج.م</option>
@@ -73,8 +73,8 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-navy-800 mb-1.5">الجدول الزمني</label>
-          <select name="timeline"
+          <label htmlFor="quote-timeline" className="block text-sm font-medium text-navy-800 mb-1.5">الجدول الزمني</label>
+          <select id="quote-timeline" name="timeline"
             className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600">
             <option value="">غير محدد</option>
             <option value="عاجل (خلال أسبوع)">عاجل (خلال أسبوع)</option>
@@ -86,8 +86,8 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-navy-800 mb-1.5">تفاصيل المشروع</label>
-        <textarea name="details" rows={4} placeholder="اشرح لنا ما تحتاجه بالتفصيل: المساحة، الشكل المطلوب، أي متطلبات خاصة..."
+        <label htmlFor="quote-details" className="block text-sm font-medium text-navy-800 mb-1.5">تفاصيل المشروع</label>
+        <textarea id="quote-details" name="details" rows={4} placeholder="اشرح لنا ما تحتاجه بالتفصيل: المساحة، الشكل المطلوب، أي متطلبات خاصة..."
           className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600 resize-none" />
       </div>
 
