@@ -52,7 +52,7 @@ function ProjectCard({ project, large = false }: { project: Project; large?: boo
               </p>
             )}
           </div>
-          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition group-hover:border-primary-400 group-hover:bg-primary-500">
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition group-hover:border-primary-400 group-hover:bg-primary-600">
             <ArrowUpLeft className="h-4 w-4" />
           </span>
         </div>

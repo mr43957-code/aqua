@@ -78,12 +78,12 @@ export default function StatsStrip({ stats }: { stats: StatLike[] }) {
                 <p className="font-display text-3xl font-bold leading-none sm:text-4xl xl:text-5xl">
                   <Counter target={numeric} suffix={stat.suffix ?? ''} reduced={reduced} />
                 </p>
-                <p className="mt-2 text-[11px] font-medium text-white/45 sm:text-xs">{stat.label}</p>
+                <p className="mt-2 text-[11px] font-medium text-white/60 sm:text-xs">{stat.label}</p>
               </div>
             );
           })}
         </div>
-        <p className="mt-8 flex items-center justify-center gap-2 border-t border-white/10 pt-5 text-[10px] tracking-[0.18em] text-white/35">
+        <p className="mt-8 flex items-center justify-center gap-2 border-t border-white/10 pt-5 text-[10px] tracking-[0.18em] text-white/55">
           <ShieldCheck className="h-3.5 w-3.5 text-primary-400" />
           جودة تنفيذ · التزام بالمواعيد · دعم بعد التشغيل
         </p>

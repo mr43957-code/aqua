@@ -91,7 +91,7 @@ export default function ServicesShowcase({ services }: { services: Service[] }) 
                 </span>
                 <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition ${
                   active === i
-                    ? 'border-primary-500 bg-primary-500 text-white'
+                    ? 'border-primary-600 bg-primary-600 text-white'
                     : 'border-navy-900/10 text-navy-900/35 group-hover:border-primary-300 group-hover:text-primary-600'
                 }`}>
                   <ArrowUpLeft className="h-4 w-4" />

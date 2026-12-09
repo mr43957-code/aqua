@@ -584,8 +584,8 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                     active
                       ? 'border-primary-400/40 bg-primary-500/10 text-white'
                       : done
-                        ? 'border-white/10 bg-white/[0.04] text-white/65'
-                        : 'border-white/[0.07] bg-transparent text-white/35'
+                        ? 'border-white/10 bg-white/[0.04] text-white/70'
+                        : 'border-white/[0.07] bg-transparent text-white/55'
                   }`}
                   aria-current={active ? 'step' : undefined}
                 >
@@ -595,7 +595,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                         ? 'bg-primary-500 text-navy-950'
                         : done
                           ? 'bg-primary-500/20 text-primary-300'
-                          : 'bg-white/[0.06] text-white/35'
+                          : 'bg-white/[0.06] text-white/55'
                     }`}
                   >
                     {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
@@ -613,29 +613,29 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
               <div>
-                <dt className="text-white/40">مساحة المياه</dt>
+                <dt className="text-white/60">مساحة المياه</dt>
                 <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.waterSurface)} م²</dd>
               </div>
               <div>
-                <dt className="text-white/40">حجم المياه</dt>
+                <dt className="text-white/60">حجم المياه</dt>
                 <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.volume)} م³</dd>
               </div>
               <div>
-                <dt className="text-white/40">عمق متوسط</dt>
+                <dt className="text-white/60">عمق متوسط</dt>
                 <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.avgDepth)} م</dd>
               </div>
               <div>
-                <dt className="text-white/40">تدوير المياه</dt>
+                <dt className="text-white/60">تدوير المياه</dt>
                 <dd className="mt-0.5 font-bold text-white">كل {quote.metrics.turnoverHours} س</dd>
               </div>
             </dl>
             <div className="mt-3 border-t border-white/10 pt-3">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-white/35">الإجمالي التقديري</p>
+              <p className="text-[10px] uppercase tracking-[0.16em] text-white/55">الإجمالي التقديري</p>
               {quote.priced ? (
                 <>
                   <p className="mt-1 font-display text-xl font-bold text-primary-300">{formatEGP(quote.total)}</p>
                   {formatRange() && (
-                    <p className="mt-0.5 text-[10px] text-white/45">النطاق: {formatRange()}</p>
+                    <p className="mt-0.5 text-[10px] text-white/60">النطاق: {formatRange()}</p>
                   )}
                 </>
               ) : (
@@ -644,7 +644,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
             </div>
             {input.serviceType === 'maintenance' && (
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-[11px]">
-                <span className="text-white/40">الصيانة الشهرية التقديرية</span>
+                <span className="text-white/60">الصيانة الشهرية التقديرية</span>
                 <span className="font-bold text-white">
                   {quote.priced ? formatEGP(quote.maintenanceMonthly) : 'قيد الاعتماد'}
                 </span>
@@ -668,8 +668,8 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
           <div className="p-5 sm:p-8">
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-600">
-                  STEP {String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}
+                <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-700">
+                  الخطوة {step + 1} من {steps.length}
                 </p>
                 <h3
                   ref={headingRef}
@@ -721,7 +721,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                           <span
                             className={`flex h-7 w-7 items-center justify-center rounded-full ${
                               input.serviceType === service
-                                ? 'bg-primary-500 text-white'
+                                ? 'bg-primary-600 text-white'
                                 : 'bg-water text-primary-600'
                             }`}
                           >
@@ -1015,7 +1015,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                               >
                                 <span
                                   className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border ${
-                                    active ? 'border-primary-500 bg-primary-500 text-white' : 'border-navy-900/20 bg-white'
+                                    active ? 'border-primary-600 bg-primary-600 text-white' : 'border-navy-900/20 bg-white'
                                   }`}
                                 >
                                   {active && <Check className="h-3.5 w-3.5" />}

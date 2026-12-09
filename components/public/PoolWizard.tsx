@@ -522,43 +522,43 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
             {showLive ? (
               <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <dt className="text-white/40">مساحة المياه</dt>
+                  <dt className="text-white/60">مساحة المياه</dt>
                   <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.waterSurface)} م²</dd>
                 </div>
                 <div>
-                  <dt className="text-white/40">حجم المياه</dt>
+                  <dt className="text-white/60">حجم المياه</dt>
                   <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.volume)} م³</dd>
                 </div>
                 <div>
-                  <dt className="text-white/40">عمق متوسط</dt>
+                  <dt className="text-white/60">عمق متوسط</dt>
                   <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.avgDepth)} م</dd>
                 </div>
                 <div>
-                  <dt className="text-white/40">تدوير المياه</dt>
+                  <dt className="text-white/60">تدوير المياه</dt>
                   <dd className="mt-0.5 font-bold text-white">كل {quote.metrics.turnoverHours} س</dd>
                 </div>
                 <div>
-                  <dt className="text-white/40">التصريف المطلوب</dt>
+                  <dt className="text-white/60">التصريف المطلوب</dt>
                   <dd className="mt-0.5 font-bold text-white">{formatQty(quote.metrics.requiredFlow)} م³/س</dd>
                 </div>
                 <div>
-                  <dt className="text-white/40">مضخات / فلاتر</dt>
+                  <dt className="text-white/60">مضخات / فلاتر</dt>
                   <dd className="mt-0.5 font-bold text-white">{quote.metrics.pumpCount} / {quote.metrics.filterCount}</dd>
                 </div>
               </dl>
             ) : (
-              <p className="mt-3 flex items-start gap-2 text-[11px] leading-6 text-white/45">
+              <p className="mt-3 flex items-start gap-2 text-[11px] leading-6 text-white/60">
                 <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-300/70" />
                 ابدأ بإخبارنا عن المسبح، وسيظهر هنا ملخص فوري للمقاسات والتصريف.
               </p>
             )}
             {input.heatingType !== 'none' && showLive && (
               <p className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-[11px]">
-                <span className="text-white/40">السخان المقترح</span>
+                <span className="text-white/60">السخان المقترح</span>
                 <span className="font-bold text-white">{formatQty(quote.metrics.suggestedHeaterKw)} kW</span>
               </p>
             )}
-            <p className="mt-3 border-t border-white/10 pt-3 text-[10px] leading-5 text-white/35">
+            <p className="mt-3 border-t border-white/10 pt-3 text-[10px] leading-5 text-white/55">
               الأرقام تقديرية من إجاباتك، وتُعرض التكلفة في نهاية المسار حسب الأسعار المعتمدة.
             </p>
           </div>
@@ -630,7 +630,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                           >
                             <span
                               className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                                active ? 'bg-primary-500 text-white' : 'bg-water text-primary-600'
+                                active ? 'bg-primary-600 text-white' : 'bg-water text-primary-600'
                               }`}
                             >
                               {active ? <Check className="h-3.5 w-3.5" /> : index + 1}
@@ -689,7 +689,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                           >
                             <span
                               className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border ${
-                                selected ? 'border-primary-500 bg-primary-500 text-white' : 'border-navy-900/20 bg-white'
+                                selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-navy-900/20 bg-white'
                               }`}
                             >
                               {selected && <Check className="h-3.5 w-3.5" />}

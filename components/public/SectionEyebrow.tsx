@@ -9,7 +9,7 @@ export default function SectionEyebrow({ number, label, tone = 'light', classNam
   return (
     <p className={`eyebrow ${tone === 'dark' ? 'eyebrow-dark' : ''} ${className}`}>
       <span className="inline-flex items-center gap-2">
-        <span className="font-mono text-[0.68rem] tracking-[0.22em] opacity-70">{number}</span>
+        <span className="font-mono text-[0.68rem] tracking-[0.22em]">{number}</span>
         <span>{label}</span>
       </span>
     </p>

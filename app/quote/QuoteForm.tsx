@@ -17,9 +17,9 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
   if (state.success) {
     return (
       <div className="text-center py-8">
-        <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-gray-900 mb-2">تم إرسال طلبك بنجاح!</h3>
-        <p className="text-gray-500">سنتواصل معك خلال 24 ساعة بعرض سعر تفصيلي.</p>
+        <CheckCircle className="w-16 h-16 text-primary-600 mx-auto mb-4" />
+        <h3 className="text-xl font-bold text-navy-900 mb-2">تم إرسال طلبك بنجاح!</h3>
+        <p className="text-muted">سنتواصل معك خلال 24 ساعة بعرض سعر تفصيلي.</p>
       </div>
     );
   }
@@ -32,28 +32,28 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">الاسم الكامل *</label>
+          <label className="block text-sm font-medium text-navy-800 mb-1.5">الاسم الكامل *</label>
           <input name="name" required placeholder="محمد أحمد"
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500" />
+            className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">رقم الهاتف *</label>
+          <label className="block text-sm font-medium text-navy-800 mb-1.5">رقم الهاتف *</label>
           <input name="phone" required placeholder="01XXXXXXXXX"
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500" />
+            className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600" />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">البريد الإلكتروني</label>
+        <label className="block text-sm font-medium text-navy-800 mb-1.5">البريد الإلكتروني</label>
         <input name="email" type="email" placeholder="email@example.com"
-          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500" />
+          className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600" />
       </div>
 
       {services.length > 0 && !serviceId && (
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">الخدمة المطلوبة</label>
+          <label className="block text-sm font-medium text-navy-800 mb-1.5">الخدمة المطلوبة</label>
           <select name="service_id"
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500">
+            className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600">
             <option value="">اختر الخدمة...</option>
             {services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select>
@@ -62,9 +62,9 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">الميزانية التقريبية</label>
+          <label className="block text-sm font-medium text-navy-800 mb-1.5">الميزانية التقريبية</label>
           <select name="budget"
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500">
+            className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600">
             <option value="">غير محدد</option>
             <option value="أقل من 10,000 ج.م">أقل من 10,000 ج.م</option>
             <option value="10,000 – 50,000 ج.م">10,000 – 50,000 ج.م</option>
@@ -73,9 +73,9 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">الجدول الزمني</label>
+          <label className="block text-sm font-medium text-navy-800 mb-1.5">الجدول الزمني</label>
           <select name="timeline"
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500">
+            className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600">
             <option value="">غير محدد</option>
             <option value="عاجل (خلال أسبوع)">عاجل (خلال أسبوع)</option>
             <option value="خلال شهر">خلال شهر</option>
@@ -86,9 +86,9 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">تفاصيل المشروع</label>
+        <label className="block text-sm font-medium text-navy-800 mb-1.5">تفاصيل المشروع</label>
         <textarea name="details" rows={4} placeholder="اشرح لنا ما تحتاجه بالتفصيل: المساحة، الشكل المطلوب، أي متطلبات خاصة..."
-          className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+          className="w-full border border-navy-900/15 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-primary-600 resize-none" />
       </div>
 
       {state.error && (
@@ -105,7 +105,7 @@ function QuoteFormInner({ services, defaultServiceId = '' }: { services: { id: s
 
 export default function QuoteForm({ services = [], defaultServiceId = '' }: { services?: { id: string; title: string }[]; defaultServiceId?: string }) {
   return (
-    <Suspense fallback={<div className="animate-pulse space-y-3">{Array.from({length:4}).map((_,i)=><div key={i} className="h-10 bg-gray-100 rounded-xl"/>)}</div>}>
+    <Suspense fallback={<div className="animate-pulse space-y-3">{Array.from({length:4}).map((_,i)=><div key={i} className="h-10 bg-navy-900/10 rounded-xl"/>)}</div>}>
       <QuoteFormInner services={services} defaultServiceId={defaultServiceId} />
     </Suspense>
   );

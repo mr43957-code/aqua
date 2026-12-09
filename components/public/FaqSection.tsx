@@ -28,7 +28,7 @@ export default function FaqSection({ faqs }: { faqs: FAQ[] }) {
               <summary className="flex cursor-pointer list-none items-center gap-4 p-5 [&::-webkit-details-marker]:hidden">
                 <span className="font-mono text-[10px] text-primary-600/70">{String(i + 1).padStart(2, '0')}</span>
                 <span className="flex-1 text-sm font-bold leading-7 text-navy-900">{faq.question}</span>
-                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-navy-900/10 text-navy-900/45 transition group-open:rotate-45 group-open:border-primary-500 group-open:bg-primary-500 group-open:text-white">
+                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-navy-900/10 text-navy-900/45 transition group-open:rotate-45 group-open:border-primary-600 group-open:bg-primary-600 group-open:text-white">
                   <Plus className="h-4 w-4" />
                 </span>
               </summary>
