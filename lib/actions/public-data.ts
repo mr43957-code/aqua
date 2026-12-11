@@ -13,6 +13,7 @@ import {
   pageCount,
   type ProductSort,
 } from '@/lib/catalog';
+import { normalizeArabic, searchNeedles } from '@/lib/search';
 
 const REVALIDATE = 30; // ثانية — مدة صلاحية الكاش
 const TAGS = ['public'];
@@ -520,30 +521,14 @@ export const getContactPageData = unstable_cache(
 );
 
 // ─── صفحة البحث ─────────────────────────────────────────────────
-/**
- * تطبيع النص العربي للبحث: توحيد الهمزات، الياء/الألف المقصورة،
- * التاء المربوطة، وحذف التشكيل والتطويل. يجعل «اسباح» يطابق «أسباح»
- * و«مسبحه» يطابق «مسبحة» مع تجاهل حالة الأحرف اللاتينية.
- */
-export function normalizeArabic(input: string): string {
-  return input
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ؤ/g, 'و')
-    .replace(/ئ/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 async function fetchSearchPageData(query?: string) {
   const raw = (query ?? '').trim();
   const needle = normalizeArabic(raw);
   const empty = { services: [], products: [], projects: [], articles: [] };
   if (needle.length < 2) return empty;
+
+  // «الفلتر» يجب أن يطابق «فلتر» والعكس؛ نبحث بكل الصيغ الممكنة.
+  const needleList = searchNeedles(raw);
 
   const supabase = createPublicClient();
   const results = await Promise.allSettled([
@@ -555,7 +540,11 @@ async function fetchSearchPageData(query?: string) {
   const rows = (i: number): any[] =>
     results[i].status === 'fulfilled' ? ((results[i] as PromiseFulfilledResult<any>).value.data ?? []) : [];
   const matches = (row: any, fields: string[]) =>
-    fields.some((field) => typeof row[field] === 'string' && normalizeArabic(row[field]).includes(needle));
+    fields.some((field) => {
+      if (typeof row[field] !== 'string') return false;
+      const value = normalizeArabic(row[field]);
+      return needleList.some((term) => value.includes(term));
+    });
 
   return {
     services: rows(0).filter((r) => matches(r, ['title', 'description'])).slice(0, 4),
