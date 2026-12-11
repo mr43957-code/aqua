@@ -31,10 +31,12 @@ export function localePath(locale: Locale, path: string): string {
 
 /** يفصل اللغة عن المسار الحالي. */
 export function splitLocalePath(pathname: string): { locale: Locale; path: string } {
-  if (pathname === '/en' || pathname.startsWith('/en/')) {
-    return { locale: 'en', path: pathname.slice(3) || '/' };
+  // بعض حالات Next لمسار الجذر تُرجع /index بدلاً من / — نوحّدها هنا.
+  const normalized = pathname === '/index' ? '/' : pathname === '/en/index' ? '/en' : pathname;
+  if (normalized === '/en' || normalized.startsWith('/en/')) {
+    return { locale: 'en', path: normalized.slice(3) || '/' };
   }
-  return { locale: 'ar', path: pathname || '/' };
+  return { locale: 'ar', path: normalized || '/' };
 }
 
 /** المسار المكافئ في اللغة الأخرى (بدون بادئة للعربية). */
