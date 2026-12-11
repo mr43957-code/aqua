@@ -189,7 +189,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                     </span>
                     <div>
                       <p className="text-sm font-bold text-navy-900">
-                        <span className="mr-1 font-mono text-[10px] text-primary-600">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="mr-1 font-mono text-xs text-primary-600">{String(index + 1).padStart(2, '0')}</span>
                         {title}
                       </p>
                       <p className="mt-1 text-xs leading-6 text-muted">{text}</p>

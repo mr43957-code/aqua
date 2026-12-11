@@ -95,7 +95,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
   };
 
   const iconButton =
-    'relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/80 transition hover:bg-white/[0.14] hover:text-white';
+    'relative flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/80 transition hover:bg-white/[0.14] hover:text-white';
 
   return (
     <header
@@ -109,8 +109,14 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           : 'border-b border-white/10 bg-navy-950/80 backdrop-blur-md'
       )}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-navy-900 focus:shadow-xl"
+      >
+        تجاوز إلى المحتوى
+      </a>
       {announcement && (
-        <div className="bg-primary-500 px-4 py-1.5 text-center text-[11px] font-semibold text-navy-950">
+        <div className="bg-primary-500 px-4 py-1.5 text-center text-xs font-semibold text-navy-950">
           {announcement}
         </div>
       )}
@@ -128,7 +134,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           )}
           <span className="hidden flex-col leading-none sm:flex">
             <span className="font-display text-lg font-bold text-white">{siteName}</span>
-            <span className="mt-1 text-[10px] font-medium tracking-[0.2em] text-white/75">WATER SYSTEMS</span>
+            <span className="mt-1 text-xs font-medium tracking-[0.2em] text-white/75">WATER SYSTEMS</span>
           </span>
         </Link>
 
@@ -187,7 +193,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           <Link href="/favorites" aria-label="المفضلة" className={clsx(iconButton, 'hidden md:inline-flex')}>
             <Heart className="h-[18px] w-[18px]" />
             {favoritesCount > 0 && (
-              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
                 {favoritesCount > 9 ? '9+' : favoritesCount}
               </span>
             )}
@@ -196,7 +202,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           <Link href="/compare" aria-label="مقارنة المنتجات" className={clsx(iconButton, 'hidden md:inline-flex')}>
             <Scale className="h-[18px] w-[18px]" />
             {compareCount > 0 && (
-              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-navy-900 px-1 text-[9px] font-bold text-white">
+              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-navy-900 px-1 text-xs font-bold text-white">
                 {compareCount}
               </span>
             )}
@@ -205,7 +211,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           <Link href="/cart" aria-label="سلة المشتريات" className={iconButton}>
             <ShoppingCart className="h-[18px] w-[18px]" />
             {totalItems > 0 && (
-              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-[9px] font-bold text-navy-950">
+              <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-xs font-bold text-navy-950">
                 {totalItems > 9 ? '9+' : totalItems}
               </span>
             )}
@@ -279,7 +285,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
                   )}
                 >
                   <span>{l.label}</span>
-                  <span className="font-mono text-[10px] tracking-widest text-white/55">
+                  <span className="font-mono text-xs tracking-widest text-white/55">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                 </Link>

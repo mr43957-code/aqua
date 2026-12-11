@@ -51,7 +51,7 @@ export default function FeaturedProducts({ products }: { products: Product[] }) 
                     className="transition duration-700 group-hover:scale-105"
                   />
                   {product.sale_price && (
-                    <span className="absolute right-3 top-3 rounded-full bg-sand-200 px-2.5 py-1 text-[9px] font-bold tracking-wide text-navy-900">
+                    <span className="absolute right-3 top-3 rounded-full bg-sand-200 px-2.5 py-1 text-xs font-bold tracking-wide text-navy-900">
                       عرض
                     </span>
                   )}
@@ -61,11 +61,11 @@ export default function FeaturedProducts({ products }: { products: Product[] }) 
                 </div>
                 <div className="flex flex-1 flex-col p-4">
                   <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-6 text-navy-900">{product.name}</p>
-                  <p className="mt-1 text-[10px] text-muted">{product.category?.name || 'معدات مسابح'}</p>
+                  <p className="mt-1 text-xs text-muted">{product.category?.name || 'معدات مسابح'}</p>
                   <div className="mt-auto flex items-baseline gap-2 pt-4">
                     <span className="font-display text-base font-bold text-primary-700">{price.toLocaleString('en-US')}</span>
-                    <span className="text-[10px] text-muted">{product.currency}</span>
-                    {product.sale_price && <span className="text-[10px] text-muted/50 line-through">{product.price.toLocaleString('en-US')}</span>}
+                    <span className="text-xs text-muted">{product.currency}</span>
+                    {product.sale_price && <span className="text-xs text-muted/50 line-through">{product.price.toLocaleString('en-US')}</span>}
                   </div>
                 </div>
               </Link>

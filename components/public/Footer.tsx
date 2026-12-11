@@ -26,7 +26,7 @@ export default async function Footer() {
     { url: settings.social_youtube, icon: Youtube, label: 'يوتيوب' },
     { url: settings.social_twitter, icon: Twitter, label: 'تويتر' },
     { url: settings.social_linkedin, icon: Linkedin, label: 'لينكدإن' },
-  ].filter((s) => s.url);
+  ].filter((s): s is { url: string; icon: typeof Facebook; label: string } => Boolean(s.url));
 
   const brand = (
     <div>
@@ -42,7 +42,7 @@ export default async function Footer() {
         )}
         <span>
           <span className="block font-display text-xl font-bold text-white">{siteName}</span>
-          <span className="mt-1 block text-[10px] tracking-[0.2em] text-white/60">WATER SYSTEMS</span>
+          <span className="mt-1 block text-xs tracking-[0.2em] text-white/60">WATER SYSTEMS</span>
         </span>
       </Link>
       {aboutText && <p className="mt-5 max-w-sm text-sm leading-8 text-white/60">{aboutText}</p>}
@@ -55,10 +55,10 @@ export default async function Footer() {
           {socialLinks.map((social) => (
             <a
               key={social.label}
-              href={social.url ?? '#'}
+              href={social.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition hover:border-primary-400/40 hover:bg-primary-500/10 hover:text-primary-300"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition hover:border-primary-400/40 hover:bg-primary-500/10 hover:text-primary-300"
               aria-label={social.label}
             >
               <social.icon className="h-4 w-4" />
@@ -157,6 +157,8 @@ export default async function Footer() {
                     { href: '/services', label: 'الخدمات' },
                     { href: '/projects', label: 'المشاريع' },
                     { href: '/products', label: 'المتجر' },
+                    { href: '/design', label: 'استوديو التصميم' },
+                    { href: '/quote', label: 'الحاسبة التفصيلية' },
                     { href: '/blog', label: 'المدونة' },
                     { href: '/faq', label: 'الأسئلة الشائعة' },
                   ].map((link) => (
@@ -187,8 +189,8 @@ export default async function Footer() {
         </div>
 
         <div className="flex flex-col items-center justify-between gap-4 py-6 text-center sm:flex-row sm:text-right">
-          <p className="text-[11px] text-white/60">{copyright}</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-white/60">
+          <p className="text-xs text-white/60">{copyright}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-white/60">
             <Link href="/search" className="transition hover:text-white">البحث</Link>
             <Link href="/track" className="transition hover:text-white">تتبع طلبي</Link>
             <Link href="/privacy" className="transition hover:text-white">سياسة الخصوصية</Link>

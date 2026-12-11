@@ -63,7 +63,7 @@ export default function ServicesShowcase({ services }: { services: Service[] }) 
                 </motion.div>
               </AnimatePresence>
               <div className="absolute inset-x-0 bottom-0 z-10 p-6">
-                <p className="text-[10px] tracking-[0.18em] text-primary-300">0{active + 1} / SERVICE</p>
+                <p className="text-xs tracking-[0.18em] text-primary-300">0{active + 1} / SERVICE</p>
                 <p className="mt-2 font-display text-xl font-bold text-white">{current.title}</p>
               </div>
             </div>
@@ -80,7 +80,7 @@ export default function ServicesShowcase({ services }: { services: Service[] }) 
                   active === i ? 'text-navy-900' : 'text-navy-900/65 hover:text-navy-900'
                 }`}
               >
-                <span className={`mt-1 font-mono text-[10px] tracking-[0.16em] transition-colors sm:mt-0 ${active === i ? 'text-primary-600' : 'text-muted/50'}`}>
+                <span className={`mt-1 font-mono text-xs tracking-[0.16em] transition-colors sm:mt-0 ${active === i ? 'text-primary-600' : 'text-muted/50'}`}>
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -113,7 +113,7 @@ export default function ServicesShowcase({ services }: { services: Service[] }) 
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-navy-950/55 to-transparent" />
-                <span className="absolute right-4 top-4 font-mono text-[10px] tracking-widest text-white/60">{String(i + 1).padStart(2, '0')}</span>
+                <span className="absolute right-4 top-4 font-mono text-xs tracking-widest text-white/60">{String(i + 1).padStart(2, '0')}</span>
               </div>
               <div className="p-4">
                 <h3 className="font-display text-base font-bold text-navy-900">{service.title}</h3>

@@ -19,11 +19,12 @@ function LoginForm() {
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="redirect" value={redirect} />
       <div>
-        <label className="block text-sm font-medium mb-1.5 text-gray-700">البريد الإلكتروني</label>
+        <label htmlFor="admin-email" className="block text-sm font-medium mb-1.5 text-gray-700">البريد الإلكتروني</label>
         <div className="relative">
           <Mail className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
-            name="email" type="email" required
+            id="admin-email"
+            name="email" type="email" required autoComplete="username"
             className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500"
             placeholder="name@example.com"
           />
@@ -31,11 +32,12 @@ function LoginForm() {
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1.5 text-gray-700">كلمة المرور</label>
+        <label htmlFor="admin-password" className="block text-sm font-medium mb-1.5 text-gray-700">كلمة المرور</label>
         <div className="relative">
           <Lock className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
-            name="password" type="password" required
+            id="admin-password"
+            name="password" type="password" required autoComplete="current-password"
             className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500"
             placeholder="••••••••"
           />

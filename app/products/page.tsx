@@ -1,6 +1,5 @@
 // app/products/page.tsx
 import { getProductsPageData } from '@/lib/actions/public-data';
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
@@ -10,12 +9,13 @@ import JsonLd from '@/components/public/JsonLd';
 import EmptyState from '@/components/public/EmptyState';
 import { Package, SlidersHorizontal, X } from 'lucide-react';
 import { PRODUCT_SORTS, formatPrice, withQuery } from '@/lib/catalog';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/products' },
+export const metadata = pageMetadata({
   title: 'متجر مستلزمات حمامات السباحة',
   description: 'تسوق مستلزمات حمامات السباحة: فلاتر، مضخات، كيماويات، إضاءة، وأدوات تنظيف بأفضل الأسعار مع توصيل سريع في مصر.',
-};
+  path: '/products',
+});
 
 type StoreSearchParams = {
   category?: string | string[];
@@ -173,7 +173,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                       <Link
                         key={option.value}
                         href={sortHref(option.value)}
-                        className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                           active ? 'bg-navy-900 text-white' : 'border border-navy-900/10 bg-white text-navy-900/65 hover:border-primary-300'
                         }`}
                       >
@@ -235,7 +235,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                         <Link
                           href={pageHref(p)}
                           aria-current={p === page ? 'page' : undefined}
-                          className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${
+                          className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold ${
                             p === page ? 'bg-primary-600 text-white' : 'border border-navy-900/10 bg-white text-navy-900 hover:border-primary-300'
                           }`}
                         >
@@ -264,7 +264,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
 function FilterChip({ label, href }: { label: string; href: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1.5 rounded-full bg-navy-900 px-3 py-1.5 text-[11px] font-semibold text-white">
+    <Link href={href} className="inline-flex items-center gap-1.5 rounded-full bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white">
       {label}
       <X className="h-3 w-3" />
     </Link>
@@ -313,7 +313,7 @@ function StoreSidebar({
               <Link
                 key={b.id}
                 href={brandHref(b.slug)}
-                className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                className={`rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
                   currentBrand?.id === b.id ? 'bg-navy-900 text-white' : 'border border-navy-900/10 text-navy-900/65 hover:border-primary-300'
                 }`}
               >
@@ -326,7 +326,7 @@ function StoreSidebar({
 
       <form action="/products" method="GET" className="border-t border-navy-900/10 pt-4">
         <h2 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">السعر (ج.م)</h2>
-        <p className="mb-2 text-[10px] leading-4 text-muted/80">يعتمد الفلتر على السعر الأصلي قبل الخصم.</p>
+        <p className="mb-2 text-xs leading-4 text-muted/80">يعتمد الفلتر على السعر الأصلي قبل الخصم.</p>
         {sp.category && <input type="hidden" name="category" value={sp.category} />}
         {sp.brand && <input type="hidden" name="brand" value={sp.brand} />}
         {sp.q && <input type="hidden" name="q" value={sp.q} />}

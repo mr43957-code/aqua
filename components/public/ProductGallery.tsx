@@ -45,7 +45,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
           <button
             type="button"
             onClick={() => setZoom(true)}
-            className="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
+            className="absolute bottom-3 left-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
             aria-label="تكبير الصورة"
           >
             <Expand className="h-4 w-4" />
@@ -57,7 +57,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
             <button
               type="button"
               onClick={() => move(-1)}
-              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
+              className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
               aria-label="الصورة السابقة"
             >
               <ChevronRight className="h-4 w-4" />
@@ -65,7 +65,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
             <button
               type="button"
               onClick={() => move(1)}
-              className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
+              className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
               aria-label="الصورة التالية"
             >
               <ChevronLeft className="h-4 w-4" />

@@ -56,10 +56,10 @@ export default function FavoritesClient() {
               <Link href={`/products/${product.slug}`} className="line-clamp-2 text-sm font-bold text-navy-900 hover:text-primary-700">
                 {product.name}
               </Link>
-              <p className="mt-1 text-[11px] text-muted">{product.brand || product.category || 'معدات مسابح'}</p>
-              <p className={`mt-1 text-[11px] font-semibold ${stock.available ? 'text-emerald-600' : 'text-red-600'}`}>{stock.label}</p>
+              <p className="mt-1 text-xs text-muted">{product.brand || product.category || 'معدات مسابح'}</p>
+              <p className={`mt-1 text-xs font-semibold ${stock.available ? 'text-emerald-600' : 'text-red-600'}`}>{stock.label}</p>
               <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-                <p className="text-sm font-bold text-primary-700">{formatPrice(price)} <span className="text-[10px] font-normal text-muted">ج.م</span></p>
+                <p className="text-sm font-bold text-primary-700">{formatPrice(price)} <span className="text-xs font-normal text-muted">ج.م</span></p>
                 <div className="flex gap-1">
                   <button
                     type="button"
@@ -68,7 +68,7 @@ export default function FavoritesClient() {
                       addItem({ productId: product.id, name: product.name, price, image_url: product.image_url });
                       toast.success('تمت الإضافة إلى السلة');
                     }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-900 text-white hover:bg-primary-600 disabled:opacity-30"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-navy-900 text-white hover:bg-primary-600 disabled:opacity-30"
                     aria-label="أضف للسلة"
                   >
                     <ShoppingBag className="h-4 w-4" />
@@ -76,7 +76,7 @@ export default function FavoritesClient() {
                   <button
                     type="button"
                     onClick={() => { removeFavorite(product.id); toast.success('أُزيل من المفضلة'); }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-900/10 text-muted hover:text-red-600"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-navy-900/10 text-muted hover:text-red-600"
                     aria-label="إزالة من المفضلة"
                   >
                     <Trash2 className="h-4 w-4" />

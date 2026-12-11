@@ -1,8 +1,13 @@
 // app/offline/page.tsx
-import type { Metadata } from 'next';
 import Link from 'next/link';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/offline' }, title: 'أنت الآن دون اتصال' };
+export const metadata = pageMetadata({
+  title: 'أنت الآن دون اتصال',
+  description: 'تعذّر الوصول إلى الإنترنت. تحقق من اتصالك وأعد المحاولة.',
+  path: '/offline',
+  index: false,
+});
 
 export default function OfflinePage() {
   return (

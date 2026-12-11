@@ -15,7 +15,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
-      <main dir="rtl" className="flex-1">{children}</main>
+      <main id="main-content" dir="rtl" className="flex-1">{children}</main>
       <Footer />
       <FloatingButtons phone={phone} />
     </div>

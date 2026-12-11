@@ -52,13 +52,13 @@ export default function LatestArticles({ articles }: { articles: Article[] }) {
                   <div className="absolute inset-0 bg-[linear-gradient(135deg,#effcfd,#e9dcc3)]" />
                 )}
                 {article.category?.name && (
-                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-navy-900 backdrop-blur">
+                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-navy-900 backdrop-blur">
                     {article.category.name}
                   </span>
                 )}
               </Link>
               <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-center gap-3 text-[10px] text-muted">
+                <div className="flex items-center gap-3 text-xs text-muted">
                   {article.reading_time ? (
                     <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {article.reading_time} دقائق</span>
                   ) : null}

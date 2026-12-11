@@ -73,12 +73,12 @@ export default function ProductCard({ product }: { product: Product }) {
         </Link>
 
         {discount > 0 && (
-          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-sand-200 px-2.5 py-1 text-[9px] font-bold tracking-wide text-navy-900">
+          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-sand-200 px-2.5 py-1 text-xs font-bold tracking-wide text-navy-900">
             خصم {discount}%
           </span>
         )}
         {!stock.available && (
-          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-navy-950/70 px-2.5 py-1 text-[9px] font-bold text-white backdrop-blur">
+          <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-navy-950/70 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
             غير متوفر
           </span>
         )}
@@ -89,7 +89,7 @@ export default function ProductCard({ product }: { product: Product }) {
             onClick={handleFavorite}
             aria-label={favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
             aria-pressed={favorite}
-            className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur transition ${
+            className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur transition ${
               favorite
                 ? 'border-red-200 bg-red-500 text-white'
                 : 'border-white/60 bg-white/80 text-navy-700 hover:bg-white'
@@ -102,7 +102,7 @@ export default function ProductCard({ product }: { product: Product }) {
             onClick={handleCompare}
             aria-label={comparing ? 'إزالة من المقارنة' : 'إضافة إلى المقارنة'}
             aria-pressed={comparing}
-            className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur transition ${
+            className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur transition ${
               comparing
                 ? 'border-primary-300 bg-primary-600 text-white'
                 : 'border-white/60 bg-white/80 text-navy-700 hover:bg-white'
@@ -118,19 +118,19 @@ export default function ProductCard({ product }: { product: Product }) {
           <h3 className="line-clamp-2 min-h-[2.75rem] text-sm font-bold leading-6 text-navy-900 transition hover:text-primary-700">{product.name}</h3>
         </Link>
         {product.short_description && <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted">{product.short_description}</p>}
-        <p className="mt-1 text-[10px] text-muted/70">{product.brand?.name || product.category?.name || 'معدات مسابح'}</p>
+        <p className="mt-1 text-xs text-muted/70">{product.brand?.name || product.category?.name || 'معدات مسابح'}</p>
 
         <div className="mt-auto flex items-end justify-between gap-2 pt-4">
           <div className="flex flex-wrap items-baseline gap-1.5">
             <span className="font-display text-base font-bold text-primary-700">{price.toLocaleString('en-US')}</span>
-            <span className="text-[10px] text-muted">{product.currency}</span>
-            {discount > 0 && <span className="text-[10px] text-muted/50 line-through">{Number(product.price).toLocaleString('en-US')}</span>}
+            <span className="text-xs text-muted">{product.currency}</span>
+            {discount > 0 && <span className="text-xs text-muted/50 line-through">{Number(product.price).toLocaleString('en-US')}</span>}
           </div>
           <button
             type="button"
             onClick={handleAdd}
             disabled={unavailable}
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-navy-900 text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-navy-900/15"
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-navy-900 text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-navy-900/15"
             aria-label={unavailable ? 'غير متوفر' : added ? 'تمت الإضافة' : 'أضف للسلة'}
           >
             {added ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}

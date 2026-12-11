@@ -43,7 +43,7 @@ export default function FloatingButtons({ phone }: Props) {
         >
           {chatOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
           {!chatOpen && unread > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-[9px] font-bold text-navy-950 ring-2 ring-water">
+            <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-xs font-bold text-navy-950 ring-2 ring-water">
               {unread > 9 ? '9+' : unread}
             </span>
           )}

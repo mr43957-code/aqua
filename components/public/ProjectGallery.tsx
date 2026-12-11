@@ -50,9 +50,9 @@ export default function ProjectGallery({ images, title, before, after }: Props) 
                 className="object-cover"
                 unoptimized={!isOptimizableImage(before!)}
               />
-              <span className="absolute right-3 top-3 rounded-full bg-navy-950/70 px-3 py-1 text-[10px] font-bold text-white backdrop-blur">قبل</span>
+              <span className="absolute right-3 top-3 rounded-full bg-navy-950/70 px-3 py-1 text-xs font-bold text-white backdrop-blur">قبل</span>
             </div>
-            <span className="absolute left-3 top-3 rounded-full bg-primary-600/90 px-3 py-1 text-[10px] font-bold text-white backdrop-blur">بعد</span>
+            <span className="absolute left-3 top-3 rounded-full bg-primary-600/90 px-3 py-1 text-xs font-bold text-white backdrop-blur">بعد</span>
             <div className="absolute inset-y-0 w-0.5 bg-white/90 shadow" style={{ left: `${ratio}%` }} aria-hidden="true" />
             <input
               type="range"

@@ -46,7 +46,7 @@ export default function ProductVisual({
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/70 bg-white/65 text-primary-600 shadow-sm backdrop-blur">
           <Droplets className="h-5 w-5" />
         </span>
-        <span className="text-[11px] font-semibold tracking-wide text-navy-700/70">{category || 'أكوا فيجن'}</span>
+        <span className="text-xs font-semibold tracking-wide text-navy-700/70">{category || 'أكوا فيجن'}</span>
       </div>
     </div>
   );

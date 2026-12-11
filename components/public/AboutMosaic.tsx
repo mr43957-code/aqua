@@ -27,7 +27,7 @@ function Photo({ src, alt, className = '' }: { src?: string | null; alt: string;
         <div className="absolute inset-0 bg-[linear-gradient(140deg,#e9f7f8,#f7fbfc_56%,#e9dcc3)]">
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-primary-600/60">
             <Waves className="h-9 w-9" />
-            <span className="text-[10px] font-semibold tracking-widest">أكوا فيجن</span>
+            <span className="text-xs font-semibold tracking-widest">أكوا فيجن</span>
           </div>
         </div>
       )}
@@ -107,8 +107,8 @@ export default function AboutMosaic({ images, description }: Props) {
 
           <div className="absolute bottom-[8%] right-[4%] z-30 flex h-24 w-24 flex-col items-center justify-center rounded-full border border-primary-500/20 bg-navy-900 text-center text-white shadow-float sm:h-28 sm:w-28">
             <Waves className="mb-1 h-5 w-5 text-primary-300" />
-            <span className="font-display text-[11px] font-bold leading-tight">أكوا فيجن</span>
-            <span className="mt-1 text-[10px] tracking-[0.16em] text-white/60">WATER SYSTEMS</span>
+            <span className="font-display text-xs font-bold leading-tight">أكوا فيجن</span>
+            <span className="mt-1 text-xs tracking-[0.16em] text-white/60">WATER SYSTEMS</span>
           </div>
         </div>
       </div>

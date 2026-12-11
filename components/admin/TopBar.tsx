@@ -31,7 +31,7 @@ export default async function TopBar({ title }: { title?: string }) {
         <Link href="/admin/notifications" className="relative text-gray-400 hover:text-primary-600 p-2 rounded-xl hover:bg-primary-50 transition" title="الإشعارات">
           <Bell className="w-5 h-5" />
           {!!unreadCount && unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center shadow">
+            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center shadow">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -40,7 +40,7 @@ export default async function TopBar({ title }: { title?: string }) {
         <div className="flex items-center gap-2 border-r pr-3">
           <div className="text-right hidden sm:block">
             <p className="text-xs font-medium text-gray-800 leading-none">{user?.email?.split('@')[0]}</p>
-            <p className="text-[10px] text-gray-400">{user?.email}</p>
+            <p className="text-xs text-gray-400">{user?.email}</p>
           </div>
           <form action={logoutAction}>
             <button className="text-gray-400 hover:text-red-500 p-2 rounded-xl hover:bg-red-50 transition" title="تسجيل الخروج">

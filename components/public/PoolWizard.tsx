@@ -515,7 +515,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
           </ul>
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4" aria-live="polite">
-            <p className="flex items-center gap-2 text-[11px] font-semibold text-primary-300">
+            <p className="flex items-center gap-2 text-xs font-semibold text-primary-300">
               <Gauge className="h-4 w-4" />
               ملخص مباشر
             </p>
@@ -547,18 +547,18 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                 </div>
               </dl>
             ) : (
-              <p className="mt-3 flex items-start gap-2 text-[11px] leading-6 text-white/60">
+              <p className="mt-3 flex items-start gap-2 text-xs leading-6 text-white/60">
                 <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-300/70" />
                 ابدأ بإخبارنا عن المسبح، وسيظهر هنا ملخص فوري للمقاسات والتصريف.
               </p>
             )}
             {input.heatingType !== 'none' && showLive && (
-              <p className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-[11px]">
+              <p className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs">
                 <span className="text-white/60">السخان المقترح</span>
                 <span className="font-bold text-white">{formatQty(quote.metrics.suggestedHeaterKw)} kW</span>
               </p>
             )}
-            <p className="mt-3 border-t border-white/10 pt-3 text-[10px] leading-5 text-white/55">
+            <p className="mt-3 border-t border-white/10 pt-3 text-xs leading-5 text-white/55">
               الأرقام تقديرية من إجاباتك، وتُعرض التكلفة في نهاية المسار حسب الأسعار المعتمدة.
             </p>
           </div>
@@ -579,7 +579,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
           <div className="p-5 sm:p-8">
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-600">
+                <p className="text-xs font-semibold tracking-[0.16em] text-primary-600">
                   {currentId === RESULT_ID ? 'النتيجة' : `سؤال ${String(history.length + 1).padStart(2, '0')}`}
                 </p>
                 <h3 ref={headingRef} tabIndex={-1} className="mt-1 font-display text-xl font-bold text-navy-900 outline-none">
@@ -590,7 +590,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                 <button
                   type="button"
                   onClick={restart}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-navy-900/10 text-navy-900/45 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-navy-900/10 text-navy-900/45 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
                   aria-label="إعادة تعيين المساعد"
                   title="إعادة التعيين"
                 >
@@ -629,7 +629,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                             }`}
                           >
                             <span
-                              className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                              className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                                 active ? 'bg-primary-600 text-white' : 'bg-water text-primary-600'
                               }`}
                             >
@@ -637,7 +637,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                             </span>
                             <span>
                               <span className="block text-sm font-bold text-navy-900">{option.label}</span>
-                              {option.hint && <span className="mt-0.5 block text-[11px] leading-5 text-muted">{option.hint}</span>}
+                              {option.hint && <span className="mt-0.5 block text-xs leading-5 text-muted">{option.hint}</span>}
                             </span>
                           </button>
                         );
@@ -653,7 +653,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                           <label key={field.key} className="block">
                             <span className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-navy-900/70">
                               <span>{field.label}</span>
-                              {field.suffix && <span className="text-[10px] font-normal text-muted">{field.suffix}</span>}
+                              {field.suffix && <span className="text-xs font-normal text-muted">{field.suffix}</span>}
                             </span>
                             <input
                               type="number"
@@ -666,7 +666,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                               placeholder={field.placeholder}
                               className="field"
                             />
-                            {field.hint && <span className="mt-1 block text-[10px] leading-5 text-muted">{field.hint}</span>}
+                            {field.hint && <span className="mt-1 block text-xs leading-5 text-muted">{field.hint}</span>}
                           </label>
                         );
                       })}
@@ -696,7 +696,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                             </span>
                             <span>
                               <span className="block text-xs font-bold text-navy-900">{option.label}</span>
-                              {option.hint && <span className="mt-0.5 block text-[10px] leading-5 text-muted">{option.hint}</span>}
+                              {option.hint && <span className="mt-0.5 block text-xs leading-5 text-muted">{option.hint}</span>}
                             </span>
                           </button>
                         );
@@ -776,14 +776,14 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-primary-100 bg-primary-50/70 px-4 py-4">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-700">الإجمالي التقديري</p>
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-700">الإجمالي التقديري</p>
                       <p className="mt-1 font-display text-3xl font-bold text-navy-900">{formatEGP(quote.total)}</p>
                       {quote.totalLow !== quote.total && (
                         <p className="mt-1 text-xs font-semibold text-navy-900/60">
                           النطاق التقديري: {formatEGP(quote.totalLow)} – {formatEGP(quote.totalHigh)}
                         </p>
                       )}
-                      <p className="mt-2 text-[10px] leading-5 text-muted">
+                      <p className="mt-2 text-xs leading-5 text-muted">
                         صلاحية العرض {pricing.validityDays} يوم — الأسعار تقديرية وتخضع لمعاينة الموقع.
                       </p>
                     </div>
@@ -791,7 +791,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
 
                   <div>
                     <p className="mb-2 text-xs font-semibold text-navy-900/70">مؤشرات التصميم</p>
-                    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-water p-4 text-[11px] sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-water p-4 text-xs sm:grid-cols-4">
                       {[
                         { label: 'مساحة المياه', value: `${formatQty(quote.metrics.waterSurface)} م²` },
                         { label: 'حجم المياه', value: `${formatQty(quote.metrics.volume)} م³` },
@@ -809,7 +809,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                       ))}
                     </div>
                     {input.heatingType !== 'none' && (
-                      <p className="mt-2 text-[11px] leading-6 text-muted">
+                      <p className="mt-2 text-xs leading-6 text-muted">
                         السخان المقترح تقديريًا: <strong className="text-navy-900">{formatQty(quote.metrics.suggestedHeaterKw)} kW</strong>
                         {' '}— يحتاج حساب فقد حراري وبيانات كتالوج قبل الاعتماد.
                       </p>
@@ -819,9 +819,9 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                   <div className="rounded-2xl border border-navy-900/10 p-4">
                     <p className="flex items-center justify-between gap-2 text-xs font-semibold text-navy-900/70">
                       <span>إجاباتك</span>
-                      <span className="text-[10px] font-normal text-muted">اضغط «تعديل» لتغيير أي إجابة</span>
+                      <span className="text-xs font-normal text-muted">اضغط «تعديل» لتغيير أي إجابة</span>
                     </p>
-                    <dl className="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
+                    <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
                       {answerRows.map((row) => (
                         <div
                           key={row.label}
@@ -834,7 +834,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                               <button
                                 type="button"
                                 onClick={() => jumpTo(row.edit as string)}
-                                className="rounded-md px-1.5 py-0.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50"
+                                className="rounded-md px-1.5 py-0.5 text-xs font-bold text-primary-700 transition hover:bg-primary-50"
                                 aria-label={`تعديل ${row.label}`}
                               >
                                 تعديل
@@ -861,7 +861,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                             <tr key={line.key} className="border-b border-navy-900/[0.06] last:border-b-0">
                               <td className="px-3 py-2.5">
                                 <span className="block font-semibold text-navy-900">{line.label}</span>
-                                <span className="text-[10px] text-muted">{CATEGORY_LABELS[line.category]}</span>
+                                <span className="text-xs text-muted">{CATEGORY_LABELS[line.category]}</span>
                               </td>
                               <td className="px-3 py-2.5 text-navy-900/70">
                                 {formatQty(line.qty)} {line.unit}
@@ -877,8 +877,8 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                   </div>
 
                   <div className="rounded-2xl bg-water px-4 py-3">
-                    <p className="text-[11px] font-semibold text-navy-900/70">ملاحظات التقدير</p>
-                    <ul className="mt-1.5 space-y-1 text-[10px] leading-5 text-muted">
+                    <p className="text-xs font-semibold text-navy-900/70">ملاحظات التقدير</p>
+                    <ul className="mt-1.5 space-y-1 text-xs leading-5 text-muted">
                       {sizeNotes(answers).map((note) => (
                         <li key={note} className="flex items-start gap-1.5">
                           <Info className="mt-0.5 h-3 w-3 flex-shrink-0 text-primary-600" />
@@ -929,7 +929,15 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <a
+                    href="/quote"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-primary-700"
+                  >
+                    <ClipboardCheck className="h-4 w-4" />
+                    أرسل طلب عرض سعر رسمي
+                  </a>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <button
                       type="button"
                       onClick={goBack}
@@ -965,7 +973,7 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                     <ArrowRight className="h-3.5 w-3.5" />
                     السابق
                   </button>
-                  <p className="hidden text-[10px] text-muted sm:block">
+                  <p className="hidden text-xs text-muted sm:block">
                     {question.id === 'contact' ? 'لن نشارك بياناتك مع أي جهة خارجية.' : 'يمكنك تغيير إجابتك لاحقًا.'}
                   </p>
                   <button

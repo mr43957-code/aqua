@@ -211,7 +211,7 @@ export default function QuotePricingEditor({
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
             <span>
               <span className="block text-xs font-bold text-gray-800">تفعيل الأسعار</span>
-              <span className="mt-0.5 block text-[11px] text-gray-500">
+              <span className="mt-0.5 block text-xs text-gray-500">
                 {pricing.enabled ? 'الأسعار ظاهرة للزوار' : 'الحاسبة تعرض المقاسات فقط'}
               </span>
             </span>
@@ -226,7 +226,7 @@ export default function QuotePricingEditor({
 
           <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
             <p className="text-xs font-bold text-gray-800">حالة التسعير</p>
-            <p className={`mt-1 flex items-center gap-1.5 text-[11px] font-semibold ${ready ? 'text-green-600' : 'text-amber-600'}`}>
+            <p className={`mt-1 flex items-center gap-1.5 text-xs font-semibold ${ready ? 'text-green-600' : 'text-amber-600'}`}>
               {ready ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
               {ready ? 'جاهز ومكتمل' : missingCount > 0 ? `${missingCount} بند بدون سعر` : 'غير مفعّل'}
             </p>
@@ -291,7 +291,7 @@ export default function QuotePricingEditor({
         <div key={group.title} className="rounded-2xl border border-gray-200 bg-white p-5">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-gray-900">{group.title}</h3>
-            {group.note && <p className="mt-1 text-[11px] leading-5 text-gray-500">{group.note}</p>}
+            {group.note && <p className="mt-1 text-xs leading-5 text-gray-500">{group.note}</p>}
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {group.fields.map((field) => (

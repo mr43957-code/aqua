@@ -1,5 +1,4 @@
 // app/quote/page.tsx - Server Component
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
@@ -10,8 +9,13 @@ import { getPublicQuotePricing, getQuoteServices } from '@/lib/actions/public-da
 import { DEFAULT_QUOTE_PRICING } from '@/lib/quote/pricing';
 import type { QuotePricing } from '@/lib/quote/types';
 import { CheckCircle } from 'lucide-react';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/quote' }, title: 'الحاسبة التفصيلية وعرض السعر', description: 'احسب مقاسات مسبحك وبنود التكلفة التقديرية بدقة، أو ابدأ بالمساعد السريع، وأرسل طلب عرض سعر مجاني من فريق أكوا فيجن خلال 24 ساعة.' };
+export const metadata = pageMetadata({
+  title: 'الحاسبة التفصيلية وعرض السعر',
+  description: 'احسب مقاسات مسبحك وبنود التكلفة التقديرية بدقة، أو ابدأ بالمساعد السريع، وأرسل طلب عرض سعر مجاني من فريق أكوا فيجن خلال 24 ساعة.',
+  path: '/quote',
+});
 
 export default async function QuotePage() {
   let services: any[] = [];

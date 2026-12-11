@@ -125,7 +125,7 @@ export default function MediaLibraryClient({ media }: { media: Media[] }) {
             </div>
             <div className="p-2">
               <p className="text-xs font-medium text-gray-700 truncate">{item.original_name}</p>
-              <p className="text-[10px] text-gray-400">{formatFileSize(item.file_size)} — {formatDate(item.created_at)}</p>
+              <p className="text-xs text-gray-400">{formatFileSize(item.file_size)} — {formatDate(item.created_at)}</p>
             </div>
           </div>
         ))}

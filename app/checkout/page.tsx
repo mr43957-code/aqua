@@ -1,10 +1,15 @@
 // app/checkout/page.tsx
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import CheckoutClient from './CheckoutClient';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/checkout' }, title: 'إتمام الطلب', description: 'أكمل طلبك من متجر أكوا فيجن بأمان: بيانات التوصيل، طريقة الدفع، وتأكيد الطلب في خطوات بسيطة.' };
+export const metadata = pageMetadata({
+  title: 'إتمام الطلب',
+  description: 'أكمل طلبك من متجر أكوا فيجن بأمان: بيانات التوصيل، طريقة الدفع، وتأكيد الطلب في خطوات بسيطة.',
+  path: '/checkout',
+  index: false,
+});
 
 export default function CheckoutPage() {
   return (

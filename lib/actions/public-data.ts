@@ -520,21 +520,48 @@ export const getContactPageData = unstable_cache(
 );
 
 // ─── صفحة البحث ─────────────────────────────────────────────────
+/**
+ * تطبيع النص العربي للبحث: توحيد الهمزات، الياء/الألف المقصورة،
+ * التاء المربوطة، وحذف التشكيل والتطويل. يجعل «اسباح» يطابق «أسباح»
+ * و«مسبحه» يطابق «مسبحة» مع تجاهل حالة الأحرف اللاتينية.
+ */
+export function normalizeArabic(input: string): string {
+  return input
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function fetchSearchPageData(query?: string) {
+  const raw = (query ?? '').trim();
+  const needle = normalizeArabic(raw);
+  const empty = { services: [], products: [], projects: [], articles: [] };
+  if (needle.length < 2) return empty;
+
   const supabase = createPublicClient();
-  const like = `%${query ?? ''}%`;
   const results = await Promise.allSettled([
-    supabase.from('services').select('id,title,slug,description,cover_image_url').eq('is_published', true).or(`title.ilike.${like},description.ilike.${like}`).limit(4),
-    supabase.from('products').select('id,name,slug,image_url,price,currency').eq('is_published', true).ilike('name', like).limit(4),
-    supabase.from('projects').select('id,title,slug,location,cover_image_url').eq('is_published', true).or(`title.ilike.${like},description.ilike.${like}`).limit(4),
-    supabase.from('articles').select('id,title,slug,excerpt,cover_image_url').eq('is_published', true).or(`title.ilike.${like},excerpt.ilike.${like}`).limit(4),
+    supabase.from('services').select('id,title,slug,description,cover_image_url').eq('is_published', true).limit(200),
+    supabase.from('products').select('id,name,slug,image_url,price,currency').eq('is_published', true).limit(200),
+    supabase.from('projects').select('id,title,slug,location,cover_image_url').eq('is_published', true).limit(200),
+    supabase.from('articles').select('id,title,slug,excerpt,cover_image_url').eq('is_published', true).limit(200),
   ]);
-  const get = (i: number): any[] => results[i].status === 'fulfilled' ? ((results[i] as PromiseFulfilledResult<any>).value.data ?? []) : [];
+  const rows = (i: number): any[] =>
+    results[i].status === 'fulfilled' ? ((results[i] as PromiseFulfilledResult<any>).value.data ?? []) : [];
+  const matches = (row: any, fields: string[]) =>
+    fields.some((field) => typeof row[field] === 'string' && normalizeArabic(row[field]).includes(needle));
+
   return {
-    services: get(0),
-    products: get(1),
-    projects: get(2),
-    articles: get(3),
+    services: rows(0).filter((r) => matches(r, ['title', 'description'])).slice(0, 4),
+    products: rows(1).filter((r) => matches(r, ['name'])).slice(0, 4),
+    projects: rows(2).filter((r) => matches(r, ['title', 'location'])).slice(0, 4),
+    articles: rows(3).filter((r) => matches(r, ['title', 'excerpt'])).slice(0, 4),
   };
 }
 export const getSearchPageData = (query?: string) => {

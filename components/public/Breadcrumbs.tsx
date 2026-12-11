@@ -26,7 +26,7 @@ export default async function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <nav dir="rtl" className="border-b border-navy-900/[0.06] bg-water" aria-label="breadcrumb">
-        <div className="shell flex flex-wrap items-center gap-1.5 py-3 text-[11px] text-muted/75">
+        <div className="shell flex flex-wrap items-center gap-1.5 py-3 text-xs text-muted/75">
           <Link href="/" className="flex items-center gap-1.5 transition hover:text-primary-700">
             <Home className="h-3.5 w-3.5" /> الرئيسية
           </Link>

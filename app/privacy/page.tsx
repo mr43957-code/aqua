@@ -1,12 +1,16 @@
 // app/privacy/page.tsx — سياسة الخصوصية
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
 import JsonLd from '@/components/public/JsonLd';
 import Link from 'next/link';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/privacy' }, title: 'سياسة الخصوصية', description: 'سياسة الخصوصية في أكوا فيجن: كيف نجمع بياناتك ونستخدمها ونحميها، وحقوقك في الوصول إلى معلوماتك وتصحيحها.' };
+export const metadata = pageMetadata({
+  title: 'سياسة الخصوصية',
+  description: 'سياسة الخصوصية في أكوا فيجن: كيف نجمع بياناتك ونستخدمها ونحميها، وحقوقك في الوصول إلى معلوماتك وتصحيحها.',
+  path: '/privacy',
+});
 
 const sections = [
   {

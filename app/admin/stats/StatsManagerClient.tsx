@@ -95,7 +95,7 @@ function StatRow({ stat }: { stat: Stat }) {
         ظاهر
       </label>
       {!active && (
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">مخفي</span>
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">مخفي</span>
       )}
       <Button type="submit" size="sm" variant="outline" loading={saving} disabled={deleting} aria-label="حفظ">
         <Save className="w-4 h-4" /> حفظ

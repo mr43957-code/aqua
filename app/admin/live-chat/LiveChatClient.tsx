@@ -228,7 +228,7 @@ export default function LiveChatClient({
             <div className="flex items-center gap-2">
               <h2 className="font-bold text-gray-900 text-sm">المحادثات</h2>
               {unreadTotal > 0 && (
-                <span className="bg-red-500 text-white text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
+                <span className="bg-red-500 text-white text-xs rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
                   {unreadTotal}
                 </span>
               )}
@@ -262,7 +262,7 @@ export default function LiveChatClient({
                 type="button"
                 onClick={() => setFilter(f.key)}
                 className={clsx(
-                  'text-[11px] px-2.5 py-1 rounded-full border transition',
+                  'text-xs px-2.5 py-1 rounded-full border transition',
                   filter === f.key
                     ? 'bg-primary-600 text-white border-primary-600'
                     : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
@@ -280,7 +280,7 @@ export default function LiveChatClient({
             <div className="text-center py-14 px-4 text-gray-400">
               <Inbox className="w-8 h-8 mx-auto mb-2 opacity-60" />
               <p className="text-sm">لا توجد محادثات مطابقة</p>
-              <p className="text-[11px] mt-1">ستظهر هنا محادثات الزوار فور بدئها.</p>
+              <p className="text-xs mt-1">ستظهر هنا محادثات الزوار فور بدئها.</p>
             </div>
           ) : (
             filtered.map((c) => {
@@ -312,17 +312,17 @@ export default function LiveChatClient({
                       <p className={clsx('text-sm truncate', c.unread_admin > 0 ? 'font-bold text-gray-900' : 'font-semibold text-gray-800')}>
                         {c.visitor_name}
                       </p>
-                      <span className="text-[10px] text-gray-400 flex-shrink-0">{timeOf(c.last_message_at)}</span>
+                      <span className="text-xs text-gray-400 flex-shrink-0">{timeOf(c.last_message_at)}</span>
                     </div>
-                    <p className="text-[11px] text-gray-500 truncate mt-0.5" dir="ltr" style={{ textAlign: 'right' }}>
+                    <p className="text-xs text-gray-500 truncate mt-0.5" dir="ltr" style={{ textAlign: 'right' }}>
                       {c.visitor_phone}
                     </p>
                     <div className="flex items-center justify-between gap-2 mt-1">
-                      <p className="text-[11px] text-gray-400 truncate">
+                      <p className="text-xs text-gray-400 truncate">
                         {c.last_message_preview || 'محادثة جديدة'}
                       </p>
                       {c.unread_admin > 0 && (
-                        <span className="bg-red-500 text-white text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center flex-shrink-0">
+                        <span className="bg-red-500 text-white text-xs rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center flex-shrink-0">
                           {c.unread_admin > 9 ? '9+' : c.unread_admin}
                         </span>
                       )}
@@ -375,7 +375,7 @@ export default function LiveChatClient({
 
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-gray-900 text-sm truncate">{selected.visitor_name}</p>
-                <div className="flex items-center gap-2 flex-wrap text-[11px] text-gray-500">
+                <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
                   <a href={`tel:${selected.visitor_phone}`} className="flex items-center gap-1 hover:text-primary-600" dir="ltr">
                     <Phone className="w-3 h-3" /> {selected.visitor_phone}
                   </a>
@@ -386,7 +386,7 @@ export default function LiveChatClient({
 
               <span
                 className={clsx(
-                  'text-[10px] px-2 py-1 rounded-full font-medium flex-shrink-0',
+                  'text-xs px-2 py-1 rounded-full font-medium flex-shrink-0',
                   selected.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
                 )}
               >
@@ -397,7 +397,7 @@ export default function LiveChatClient({
                 type="button"
                 onClick={toggleStatus}
                 className={clsx(
-                  'text-[11px] px-2.5 py-1.5 rounded-lg border transition flex items-center gap-1 flex-shrink-0',
+                  'text-xs px-2.5 py-1.5 rounded-lg border transition flex items-center gap-1 flex-shrink-0',
                   selected.status === 'open'
                     ? 'border-gray-200 text-gray-600 hover:bg-gray-50'
                     : 'border-primary-200 text-primary-700 hover:bg-primary-50'
@@ -440,10 +440,10 @@ export default function LiveChatClient({
                         )}
                       >
                         {!own && (
-                          <p className="text-[10px] font-semibold text-primary-600 mb-0.5">{selected.visitor_name}</p>
+                          <p className="text-xs font-semibold text-primary-600 mb-0.5">{selected.visitor_name}</p>
                         )}
                         <p>{m.body}</p>
-                        <p className={clsx('text-[9px] mt-1', own ? 'text-primary-100' : 'text-gray-400')}>
+                        <p className={clsx('text-xs mt-1', own ? 'text-primary-100' : 'text-gray-400')}>
                           {timeOf(m.created_at)}
                         </p>
                       </div>
@@ -455,7 +455,7 @@ export default function LiveChatClient({
             </div>
 
             {error && (
-              <p role="alert" className="text-[11px] text-red-600 bg-red-50 px-4 py-1.5 border-t border-red-100">
+              <p role="alert" className="text-xs text-red-600 bg-red-50 px-4 py-1.5 border-t border-red-100">
                 {error}
               </p>
             )}
@@ -494,7 +494,7 @@ export default function LiveChatClient({
               </div>
             )}
 
-            <div className="px-3 py-1.5 bg-white border-t border-gray-50 text-[10px] text-gray-400 flex items-center justify-between flex-shrink-0">
+            <div className="px-3 py-1.5 bg-white border-t border-gray-50 text-xs text-gray-400 flex items-center justify-between flex-shrink-0">
               <span>أنت ترد باسم: {currentAdminName}</span>
               <span>تحديث تلقائي كل 3 ثوانٍ</span>
             </div>

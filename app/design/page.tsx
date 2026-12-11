@@ -1,18 +1,18 @@
 // app/design/page.tsx
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import { getPublicQuotePricing } from '@/lib/actions/public-data';
 import { DEFAULT_QUOTE_PRICING } from '@/lib/quote/pricing';
 import type { QuotePricing } from '@/lib/quote/types';
 import DesignStudio from './DesignStudio';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/design' },
+export const metadata = pageMetadata({
   title: 'استوديو التصميم الهندسي للمسابح',
   description:
     'أداة هندسية متكاملة لتصميم حمامات السباحة: هندسة وحجوم، هيدروليك ومواسير وTDH، مضخات وفلاتر، كيمياء، تسخين، كهرباء، حصر مدني، BOQ وتقرير هندسي قابل للمراجعة.',
-};
+  path: '/design',
+});
 
 export default async function DesignPage() {
   let pricing: QuotePricing = DEFAULT_QUOTE_PRICING;

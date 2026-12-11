@@ -2,7 +2,6 @@
 import { getProjectsPageData } from '@/lib/actions/public-data';
 import Link from 'next/link';
 import Image from 'next/image';
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
@@ -10,12 +9,13 @@ import JsonLd from '@/components/public/JsonLd';
 import EmptyState from '@/components/public/EmptyState';
 import { ArrowUpLeft, FolderOpen, Images, MapPin, Waves } from 'lucide-react';
 import { PROJECT_SORTS, collectProjectTags, isOptimizableImage, withQuery } from '@/lib/catalog';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/projects' },
+export const metadata = pageMetadata({
   title: 'مشاريعنا',
   description: 'تصفح أحدث مشاريع أكوا فيجن في إنشاء وتجهيز حمامات السباحة وشبكات المياه للفلل والمنتجعات والمنشآت التجارية.',
-};
+  path: '/projects',
+});
 
 type ProjectSearchParams = {
   service?: string | string[];
@@ -117,12 +117,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
             {tags.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-muted">الوسوم:</span>
+                <span className="text-xs font-semibold text-muted">الوسوم:</span>
                 {tags.slice(0, 12).map(({ tag, count }) => (
                   <Link
                     key={tag}
                     href={filterHref({ tag: sp.tag === tag ? undefined : tag })}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                       sp.tag === tag ? 'bg-primary-600 text-white' : 'bg-white text-navy-900/65 hover:text-primary-700'
                     }`}
                   >
@@ -152,7 +152,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                   <Link
                     key={option.value}
                     href={filterHref({ sort: option.value === 'newest' ? undefined : option.value })}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                       (sp.sort ?? 'newest') === option.value
                         ? 'bg-navy-900 text-white'
                         : 'border border-navy-900/10 bg-white text-navy-900/65 hover:border-primary-300'
@@ -206,12 +206,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
                     <div className="absolute right-4 top-4 flex flex-wrap gap-1.5">
                       {[project.tags?.[0] || project.service?.title].filter(Boolean).map((tag: string) => (
-                        <span key={tag} className="rounded-full border border-white/20 bg-navy-950/25 px-3 py-1.5 text-[10px] font-semibold text-white/85 backdrop-blur-md">
+                        <span key={tag} className="rounded-full border border-white/20 bg-navy-950/25 px-3 py-1.5 text-xs font-semibold text-white/85 backdrop-blur-md">
                           {tag}
                         </span>
                       ))}
                       {project.is_featured && (
-                        <span className="rounded-full bg-sand-200 px-3 py-1.5 text-[10px] font-bold text-navy-900">مميز</span>
+                        <span className="rounded-full bg-sand-200 px-3 py-1.5 text-xs font-bold text-navy-900">مميز</span>
                       )}
                     </div>
 
@@ -270,7 +270,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                     <Link
                       href={pageHref(p)}
                       aria-current={p === page ? 'page' : undefined}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${
+                      className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold ${
                         p === page ? 'bg-primary-600 text-white' : 'border border-navy-900/10 bg-white text-navy-900 hover:border-primary-300'
                       }`}
                     >

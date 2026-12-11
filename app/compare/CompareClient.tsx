@@ -76,7 +76,7 @@ export default function CompareClient() {
                     <button
                       type="button"
                       onClick={() => removeCompare(product.id)}
-                      className="inline-flex items-center gap-1 text-[10px] text-muted hover:text-red-600"
+                      className="inline-flex items-center gap-1 text-xs text-muted hover:text-red-600"
                     >
                       <Trash2 className="h-3 w-3" /> إزالة
                     </button>

@@ -247,14 +247,14 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
             <p className={clsx('text-sm truncate', thread.unread > 0 ? 'font-bold text-gray-900' : 'font-semibold text-gray-800')}>
               {thread.title}
             </p>
-            <span className="text-[10px] text-gray-400 flex-shrink-0">{listTime(thread.last_message_at)}</span>
+            <span className="text-xs text-gray-400 flex-shrink-0">{listTime(thread.last_message_at)}</span>
           </div>
           <div className="flex items-center justify-between gap-2 mt-0.5">
-            <p className="text-[11px] text-gray-400 truncate">
+            <p className="text-xs text-gray-400 truncate">
               {thread.last_message_preview || (isTeam ? 'ابدأ النقاش مع الفريق' : 'لا توجد رسائل بعد')}
             </p>
             {thread.unread > 0 && (
-              <span className="bg-primary-600 text-white text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center flex-shrink-0">
+              <span className="bg-primary-600 text-white text-xs rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center flex-shrink-0">
                 {thread.unread > 9 ? '9+' : thread.unread}
               </span>
             )}
@@ -277,7 +277,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
           <MessagesSquare className="w-4 h-4 text-primary-600" />
           <h2 className="font-bold text-gray-900 text-sm flex-1">شات الفريق</h2>
           {unreadTotal > 0 && (
-            <span className="bg-red-500 text-white text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
+            <span className="bg-red-500 text-white text-xs rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
               {unreadTotal}
             </span>
           )}
@@ -311,7 +311,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
           {showColleagues && (
             <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-gray-100 divide-y divide-gray-50">
               {workspace.colleagues.length === 0 ? (
-                <p className="text-[11px] text-gray-400 text-center py-3">لا يوجد زملاء آخرون</p>
+                <p className="text-xs text-gray-400 text-center py-3">لا يوجد زملاء آخرون</p>
               ) : (
                 workspace.colleagues.map((c) => (
                   <button
@@ -326,7 +326,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-gray-800 truncate">{c.full_name}</p>
-                      <p className="text-[10px] text-gray-400">{ROLE_LABELS[c.role] ?? c.role}</p>
+                      <p className="text-xs text-gray-400">{ROLE_LABELS[c.role] ?? c.role}</p>
                     </div>
                     {starting === c.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-primary-600" />
@@ -343,7 +343,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
         <div className="flex-1 overflow-y-auto">
           {teamThread && (
             <div>
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-2.5 pb-1">
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-3 pt-2.5 pb-1">
                 غرفة الفريق
               </p>
               <ThreadRow thread={teamThread} />
@@ -351,11 +351,11 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
           )}
 
           <div>
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-3 pb-1">
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-3 pt-3 pb-1">
               محادثات خاصة
             </p>
             {openThreads.length === 0 ? (
-              <p className="text-[11px] text-gray-400 text-center py-4 px-3 leading-relaxed">
+              <p className="text-xs text-gray-400 text-center py-4 px-3 leading-relaxed">
                 لا توجد محادثات خاصة بعد. استخدم زر «محادثة خاصة جديدة» أعلاه.
               </p>
             ) : (
@@ -411,7 +411,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
 
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-gray-900 text-sm truncate">{activeThread.title}</p>
-                <p className="text-[11px] text-gray-500 flex items-center gap-1">
+                <p className="text-xs text-gray-500 flex items-center gap-1">
                   {activeThread.kind === 'team' ? (
                     <>
                       <Users className="w-3 h-3" /> كل أعضاء لوحة التحكم
@@ -424,7 +424,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
                 </p>
               </div>
 
-              <span className="text-[10px] bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
                 {activeThread.kind === 'team' ? 'فريق' : 'خاصة'}
               </span>
             </div>
@@ -438,7 +438,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
                 <div className="h-full flex flex-col items-center justify-center text-gray-400 text-center">
                   <MessageCircle className="w-8 h-8 mb-2 opacity-60" />
                   <p className="text-sm">لا توجد رسائل بعد</p>
-                  <p className="text-[11px] mt-1">كن أول من يبدأ النقاش.</p>
+                  <p className="text-xs mt-1">كن أول من يبدأ النقاش.</p>
                 </div>
               ) : (
                 messages.map((m) => {
@@ -454,10 +454,10 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
                         )}
                       >
                         {!own && (
-                          <p className="text-[10px] font-semibold text-teal-600 mb-0.5">{m.sender_name}</p>
+                          <p className="text-xs font-semibold text-teal-600 mb-0.5">{m.sender_name}</p>
                         )}
                         <p>{m.body}</p>
-                        <p className={clsx('text-[9px] mt-1', own ? 'text-primary-100' : 'text-gray-400')}>
+                        <p className={clsx('text-xs mt-1', own ? 'text-primary-100' : 'text-gray-400')}>
                           {timeOf(m.created_at)}
                         </p>
                       </div>
@@ -469,7 +469,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
             </div>
 
             {error && (
-              <p role="alert" className="text-[11px] text-red-600 bg-red-50 px-4 py-1.5 border-t border-red-100">
+              <p role="alert" className="text-xs text-red-600 bg-red-50 px-4 py-1.5 border-t border-red-100">
                 {error}
               </p>
             )}
@@ -493,7 +493,7 @@ export default function TeamChatClient({ initialWorkspace }: { initialWorkspace:
               </button>
             </form>
 
-            <div className="px-3 py-1.5 bg-white border-t border-gray-50 text-[10px] text-gray-400 flex items-center justify-between flex-shrink-0">
+            <div className="px-3 py-1.5 bg-white border-t border-gray-50 text-xs text-gray-400 flex items-center justify-between flex-shrink-0">
               <span>أنت: {workspace.currentUser.full_name}</span>
               <span>تحديث تلقائي كل 4 ثوانٍ</span>
             </div>

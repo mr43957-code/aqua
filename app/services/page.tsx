@@ -2,14 +2,18 @@
 import { getServicesPageData } from '@/lib/actions/public-data';
 import Link from 'next/link';
 import Image from 'next/image';
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
 import JsonLd from '@/components/public/JsonLd';
 import { Wrench } from 'lucide-react';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/services' }, title: 'خدماتنا', description: 'خدمات إنشاء وتصميم حمامات السباحة، الصيانة الدورية، فلترة وتعقيم المياه، شبكات المياه والصرف، والإضاءة المائية في مصر.' };
+export const metadata = pageMetadata({
+  title: 'خدماتنا',
+  description: 'خدمات إنشاء وتصميم حمامات السباحة، الصيانة الدورية، فلترة وتعقيم المياه، شبكات المياه والصرف، والإضاءة المائية في مصر.',
+  path: '/services',
+});
 
 export default async function ServicesPage() {
   let services: any[] = [];

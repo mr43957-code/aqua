@@ -1,12 +1,16 @@
 // app/terms/page.tsx — شروط الاستخدام
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
 import JsonLd from '@/components/public/JsonLd';
 import Link from 'next/link';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/terms' }, title: 'شروط الاستخدام', description: 'شروط استخدام موقع أكوا فيجن: قواعد استخدام الموقع والخدمات، حقوق الملكية الفكرية، والمسؤوليات والالتزامات.' };
+export const metadata = pageMetadata({
+  title: 'شروط الاستخدام',
+  description: 'شروط استخدام موقع أكوا فيجن: قواعد استخدام الموقع والخدمات، حقوق الملكية الفكرية، والمسؤوليات والالتزامات.',
+  path: '/terms',
+});
 
 const sections = [
   {

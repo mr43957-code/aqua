@@ -54,7 +54,7 @@ export default function TestimonialsSection({ testimonials }: { testimonials: Te
                 )}
                 <span>
                   <span className="block text-sm font-bold text-navy-900">{testimonial.client_name}</span>
-                  {testimonial.client_title && <span className="mt-0.5 block text-[11px] text-muted">{testimonial.client_title}</span>}
+                  {testimonial.client_title && <span className="mt-0.5 block text-xs text-muted">{testimonial.client_title}</span>}
                 </span>
               </figcaption>
             </figure>

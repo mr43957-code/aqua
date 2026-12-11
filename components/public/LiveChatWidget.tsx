@@ -234,7 +234,7 @@ export default function LiveChatWidget({
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-sm leading-tight">تحدث معنا</p>
-              <p className="text-[11px] text-primary-100 flex items-center gap-1.5 mt-0.5">
+              <p className="text-xs text-primary-100 flex items-center gap-1.5 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
                 فريق أكوا فيجن — نرد سريعاً
               </p>
@@ -316,7 +316,7 @@ export default function LiveChatWidget({
                 بدء المحادثة
               </button>
 
-              <p className="text-[10px] text-gray-400 text-center leading-relaxed">
+              <p className="text-xs text-gray-400 text-center leading-relaxed">
                 بإرسالك بياناتك توافق على تواصلنا معك بخصوص استفسارك فقط.
               </p>
             </form>
@@ -348,9 +348,9 @@ export default function LiveChatWidget({
                             : 'bg-white text-gray-800 border border-gray-100 rounded-br-sm shadow-sm'
                         )}
                       >
-                        {!own && <p className="text-[10px] font-semibold text-primary-600 mb-0.5">فريق أكوا فيجن</p>}
+                        {!own && <p className="text-xs font-semibold text-primary-600 mb-0.5">فريق أكوا فيجن</p>}
                         <p>{message.body}</p>
-                        <p className={clsx('text-[9px] mt-1 flex items-center gap-1', own ? 'text-primary-100 justify-end' : 'text-gray-400')}>
+                        <p className={clsx('text-xs mt-1 flex items-center gap-1', own ? 'text-primary-100 justify-end' : 'text-gray-400')}>
                           {formatTime(message.created_at)}
                           {own && <CheckCheck className="w-3 h-3" />}
                         </p>
@@ -396,7 +396,7 @@ export default function LiveChatWidget({
               )}
 
               {error && (
-                <p role="alert" className="text-[11px] text-red-600 bg-red-50 px-3 py-1.5 border-t border-red-100">
+                <p role="alert" className="text-xs text-red-600 bg-red-50 px-3 py-1.5 border-t border-red-100">
                   {error}
                 </p>
               )}

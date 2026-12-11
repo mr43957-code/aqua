@@ -67,7 +67,7 @@ export default function CartClient() {
                   <button
                     type="button"
                     onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-navy-800 hover:bg-water"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-navy-800 hover:bg-water"
                     aria-label="تقليل الكمية"
                   >
                     <Minus className="h-3.5 w-3.5" />
@@ -76,14 +76,14 @@ export default function CartClient() {
                   <button
                     type="button"
                     onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-navy-800 hover:bg-water"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-navy-800 hover:bg-water"
                     aria-label="زيادة الكمية"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
                 <p className="text-sm font-bold text-primary-700">
-                  {formatPrice(item.price * item.quantity)} <span className="text-[10px] font-normal text-muted">ج.م</span>
+                  {formatPrice(item.price * item.quantity)} <span className="text-xs font-normal text-muted">ج.م</span>
                 </p>
               </div>
             </div>
@@ -107,7 +107,7 @@ export default function CartClient() {
             <dd>{formatPrice(totalPrice())} <span className="text-xs font-normal text-muted">ج.م</span></dd>
           </div>
         </dl>
-        <p className="mt-3 rounded-xl bg-water p-3 text-[11px] leading-5 text-muted">
+        <p className="mt-3 rounded-xl bg-water p-3 text-xs leading-5 text-muted">
           الأسعار النهائية وتوفر المنتجات يُعاد التحقق منها من المتجر عند تأكيد الطلب. لا يوجد دفع إلكتروني في هذه المرحلة.
         </p>
         <Link href="/checkout" className="btn btn-primary mt-4 w-full">متابعة إتمام الطلب</Link>

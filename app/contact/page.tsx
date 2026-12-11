@@ -1,5 +1,4 @@
 // app/contact/page.tsx - Server Component
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
@@ -9,8 +8,13 @@ import { getContactPageData } from '@/lib/actions/public-data';
 import { PHONE_DISPLAY, whatsappLink } from '@/lib/site-config';
 import { WhatsAppIcon } from '@/components/public/icons';
 import { Phone, Mail, MapPin, Clock } from 'lucide-react';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/contact' }, title: 'اتصل بنا', description: 'تواصل مع أكوا فيجن لاستفساراتك — هاتف، واتساب، بريد إلكتروني، ونموذج رسالة، ونحن نرد سريعاً.' };
+export const metadata = pageMetadata({
+  title: 'اتصل بنا',
+  description: 'تواصل مع أكوا فيجن لاستفساراتك — هاتف، واتساب، بريد إلكتروني، ونموذج رسالة، ونحن نرد سريعاً.',
+  path: '/contact',
+});
 
 export default async function ContactPage() {
   let settings: Record<string, string> = {};

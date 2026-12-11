@@ -16,7 +16,7 @@ export default function PageHero({
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,26,41,.92),rgba(3,26,41,.62)_55%,rgba(3,26,41,.88))]" />
       <div className="hero-ripple pointer-events-none absolute inset-0 opacity-25" aria-hidden="true" />
       <div className="absolute left-6 top-6 hidden h-px w-24 bg-primary-400/40 sm:block" />
-      <div className="absolute left-6 top-3 hidden text-[9px] tracking-[0.2em] text-primary-300/60 sm:block">AQUA VISION</div>
+      <div className="absolute left-6 top-3 hidden text-xs tracking-[0.2em] text-primary-300/60 sm:block">AQUA VISION</div>
 
       <div className="shell relative z-10">
         <p className="eyebrow eyebrow-dark">

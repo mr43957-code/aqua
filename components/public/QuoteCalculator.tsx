@@ -189,7 +189,7 @@ function NumberField({
     <label className="block">
       <span className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-navy-900/70">
         <span>{label}</span>
-        {suffix && <span className="text-[10px] font-normal text-muted">{suffix}</span>}
+        {suffix && <span className="text-xs font-normal text-muted">{suffix}</span>}
       </span>
       <input
         type="number"
@@ -590,7 +590,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                   aria-current={active ? 'step' : undefined}
                 >
                   <span
-                    className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                    className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       active
                         ? 'bg-primary-500 text-navy-950'
                         : done
@@ -607,7 +607,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
           </div>
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4" aria-live="polite">
-            <p className="flex items-center gap-2 text-[11px] font-semibold text-primary-300">
+            <p className="flex items-center gap-2 text-xs font-semibold text-primary-300">
               <Gauge className="h-4 w-4" />
               ملخص لحظي
             </p>
@@ -630,12 +630,12 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
               </div>
             </dl>
             <div className="mt-3 border-t border-white/10 pt-3">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-white/55">الإجمالي التقديري</p>
+              <p className="text-xs uppercase tracking-[0.16em] text-white/55">الإجمالي التقديري</p>
               {quote.priced ? (
                 <>
                   <p className="mt-1 font-display text-xl font-bold text-primary-300">{formatEGP(quote.total)}</p>
                   {formatRange() && (
-                    <p className="mt-0.5 text-[10px] text-white/60">النطاق: {formatRange()}</p>
+                    <p className="mt-0.5 text-xs text-white/60">النطاق: {formatRange()}</p>
                   )}
                 </>
               ) : (
@@ -643,7 +643,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
               )}
             </div>
             {input.serviceType === 'maintenance' && (
-              <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-[11px]">
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs">
                 <span className="text-white/60">الصيانة الشهرية التقديرية</span>
                 <span className="font-bold text-white">
                   {quote.priced ? formatEGP(quote.maintenanceMonthly) : 'قيد الاعتماد'}
@@ -668,7 +668,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
           <div className="p-5 sm:p-8">
             <div className="mb-6 flex items-center justify-between gap-4">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-700">
+                <p className="text-xs font-semibold tracking-[0.16em] text-primary-700">
                   الخطوة {step + 1} من {steps.length}
                 </p>
                 <h3
@@ -683,7 +683,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                 <button
                   type="button"
                   onClick={reset}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-navy-900/10 text-navy-900/45 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-navy-900/10 text-navy-900/45 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
                   aria-label="إعادة تعيين الحاسبة"
                   title="إعادة التعيين"
                 >
@@ -719,7 +719,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                       >
                         <span className="flex items-center gap-2 text-sm font-bold">
                           <span
-                            className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                            className={`flex h-9 w-9 items-center justify-center rounded-full ${
                               input.serviceType === service
                                 ? 'bg-primary-600 text-white'
                                 : 'bg-water text-primary-600'
@@ -729,7 +729,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                           </span>
                           {SERVICE_LABELS[service]}
                         </span>
-                        <span className="text-[11px] leading-5 text-muted">{SERVICE_HINTS[service]}</span>
+                        <span className="text-xs leading-5 text-muted">{SERVICE_HINTS[service]}</span>
                       </button>
                     ))}
                   </div>
@@ -756,7 +756,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                         ))}
                       </div>
                       {['hotel', 'resort', 'commercial', 'spa'].includes(input.usage) && (
-                        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-primary-700">
+                        <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-primary-700">
                           <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                           الاستخدام التجاري يرفع معدل تدوير المياه إلى مرة كل {quote.metrics.turnoverHours} ساعات.
                         </p>
@@ -879,7 +879,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                                 max={LIMITS.heaterCapacityKw.max}
                                 onChange={(value) => update('heaterCapacityKw', value)}
                               />
-                              <p className="mt-1 text-[10px] text-muted">
+                              <p className="mt-1 text-xs text-muted">
                                 اقتراح تقريبي: {quote.metrics.suggestedHeaterKw || 0} kW (حسب الحجم {formatQty(quote.metrics.volume)} م³ ومساحة السطح {formatQty(quote.metrics.waterSurface)} م²). يمكنك تعديله.
                               </p>
                             </div>
@@ -960,7 +960,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                       />
                     )}
 
-                    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-water p-4 text-[11px] sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-water p-4 text-xs sm:grid-cols-4">
                       <div>
                         <p className="text-muted">مساحة المياه</p>
                         <p className="mt-1 font-bold text-navy-900">{formatQty(quote.metrics.waterSurface)} م²</p>
@@ -1022,7 +1022,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                                 </span>
                                 <span>
                                   <span className="block text-xs font-bold text-navy-900">{addon.label}</span>
-                                  <span className="mt-0.5 block text-[10px] leading-5 text-muted">{addon.hint}</span>
+                                  <span className="mt-0.5 block text-xs leading-5 text-muted">{addon.hint}</span>
                                 </span>
                               </button>
                             );
@@ -1053,12 +1053,12 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                       </div>
                     ) : (
                       <div className="rounded-2xl border border-primary-100 bg-primary-50/70 px-4 py-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-700">الإجمالي التقديري</p>
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-700">الإجمالي التقديري</p>
                         <p className="mt-1 font-display text-3xl font-bold text-navy-900">{formatEGP(quote.total)}</p>
                         {formatRange() && (
                           <p className="mt-1 text-xs font-semibold text-navy-900/60">النطاق التقديري: {formatRange()}</p>
                         )}
-                        <p className="mt-2 text-[10px] leading-5 text-muted">
+                        <p className="mt-2 text-xs leading-5 text-muted">
                           صلاحية العرض {pricing.validityDays} يوم — الأسعار تقديرية وتخضع لمعاينة الموقع.
                         </p>
                       </div>
@@ -1079,7 +1079,7 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
                               <tr key={line.key} className="border-b border-navy-900/[0.06] last:border-b-0">
                                 <td className="px-3 py-2.5">
                                   <span className="block font-semibold text-navy-900">{line.label}</span>
-                                  <span className="text-[10px] text-muted">{CATEGORY_LABELS[line.category]}</span>
+                                  <span className="text-xs text-muted">{CATEGORY_LABELS[line.category]}</span>
                                 </td>
                                 <td className="whitespace-nowrap px-3 py-2.5 text-navy-900/70">
                                   {formatQty(line.qty)} {line.unit}
@@ -1217,12 +1217,12 @@ export default function QuoteCalculator({ pricing }: { pricing: QuotePricing }) 
             </div>
 
             {prepared && step === 4 && (
-              <p className="mt-3 text-center text-[11px] font-medium text-primary-700" role="status">
+              <p className="mt-3 text-center text-xs font-medium text-primary-700" role="status">
                 تم تجهيز ملخص طلبك — أكمل الإرسال من نافذة واتساب.
               </p>
             )}
 
-            <p className="mt-4 flex items-start gap-1.5 text-[10px] leading-5 text-muted">
+            <p className="mt-4 flex items-start gap-1.5 text-xs leading-5 text-muted">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary-600" />
               لا نحتفظ ببياناتك في هذه الحاسبة؛ يتم تجهيز رسالة واتساب فقط، أو يمكنك طباعة العرض وحفظه.
             </p>

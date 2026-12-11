@@ -75,7 +75,10 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
         <div className="hero-ripple absolute inset-0 opacity-60" />
         <div className="shell relative z-10">
           <p className="eyebrow eyebrow-dark">01 / خبرة المياه</p>
-          <h1 className="display-xl mt-6 max-w-4xl text-balance">{fallbackTitle}</h1>
+          <h1 className="display-xl mt-6 max-w-4xl text-balance">
+            {fallbackTitle}
+            <span className="sr-only"> — إنشاء وصيانة حمامات السباحة وشبكات المياه في مصر</span>
+          </h1>
           <p className="lead mt-6 max-w-2xl !text-white/60">حلول متكاملة لحمامات السباحة وشبكات المياه، من التصميم حتى التشغيل والصيانة.</p>
         </div>
       </section>
@@ -163,6 +166,7 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
                 className="display-xl mt-6 max-w-[16ch] text-balance"
               >
                 <HighlightedTitle text={title} />
+                <span className="sr-only"> — إنشاء وصيانة حمامات السباحة وشبكات المياه في مصر</span>
               </motion.h1>
             </AnimatePresence>
 
@@ -224,9 +228,9 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
               <Link
                 key={service.id}
                 href={`/services/${service.slug}`}
-                className="group flex flex-shrink-0 items-center gap-2 rounded-full px-3 py-2 text-[11px] font-medium text-white/55 transition hover:bg-white/10 hover:text-white sm:text-xs"
+                className="group flex flex-shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-white/55 transition hover:bg-white/10 hover:text-white sm:text-xs"
               >
-                <span className="font-mono text-[9px] tracking-wider text-primary-300/80">{String(i + 1).padStart(2, '0')}</span>
+                <span className="font-mono text-xs tracking-wider text-primary-300/80">{String(i + 1).padStart(2, '0')}</span>
                 <span>{service.title}</span>
               </Link>
             ))}
@@ -247,7 +251,7 @@ export default function HomeHero({ slider, items, services, fallbackTitle, phone
                 ))}
               </div>
             )}
-            <span className="hidden text-[10px] tracking-[0.18em] text-white/55 md:inline">SCROLL</span>
+            <span className="hidden text-xs tracking-[0.18em] text-white/55 md:inline">SCROLL</span>
             <span className="relative flex h-8 w-5 items-start justify-center rounded-full border border-white/25">
               <span className="mt-1.5 h-1.5 w-1 rounded-full bg-primary-300 animate-scroll-cue" />
             </span>

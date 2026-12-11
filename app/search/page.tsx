@@ -1,13 +1,18 @@
 // app/search/page.tsx
 import { getSearchPageData } from '@/lib/actions/public-data';
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Search, Wrench, Package, FolderOpen, FileText } from 'lucide-react';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/search' }, title: 'البحث', description: 'ابحث في خدمات أكوا فيجن ومنتجاتها ومشاريعها ومقالاتها — نتائج فورية في مكان واحد.' };
+export const metadata = pageMetadata({
+  title: 'البحث',
+  description: 'ابحث في خدمات أكوا فيجن ومنتجاتها ومشاريعها ومقالاتها — نتائج فورية في مكان واحد.',
+  path: '/search',
+  index: false,
+});
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const sp = await searchParams;
@@ -31,8 +36,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <h1 className="text-2xl font-bold text-gray-900 mb-6">البحث في الموقع</h1>
         <form action="/search" method="GET" className="flex gap-2 mb-8">
           <div className="flex-1 relative">
-            <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input name="q" defaultValue={q} placeholder="ابحث في الخدمات والمنتجات والمشاريع والمقالات..."
+            <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
+            <label htmlFor="site-search-input" className="sr-only">البحث في الموقع</label>
+            <input id="site-search-input" name="q" type="search" defaultValue={q} placeholder="ابحث في الخدمات والمنتجات والمشاريع والمقالات..."
               className="w-full border border-gray-200 rounded-xl pr-12 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" autoFocus />
           </div>
           <button type="submit" className="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-xl font-semibold transition">بحث</button>

@@ -168,7 +168,7 @@ export default function Sidebar({
         {navGroups.map((group) => (
           <div key={group.title}>
             {!collapsed && (
-              <p className="text-primary-300 text-[10px] font-semibold uppercase tracking-wider px-3 mb-1">
+              <p className="text-primary-300 text-xs font-semibold uppercase tracking-wider px-3 mb-1">
                 {group.title}
               </p>
             )}
@@ -198,7 +198,7 @@ export default function Sidebar({
                     <item.icon className="w-5 h-5 flex-shrink-0" />
                     {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
                     {!collapsed && badgeValue > 0 ? (
-                      <span className="bg-red-500 text-white text-[10px] rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center">
+                      <span className="bg-red-500 text-white text-xs rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center">
                         {badgeValue > 99 ? '99+' : badgeValue}
                       </span>
                     ) : null}

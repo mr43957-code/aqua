@@ -116,10 +116,10 @@ export default function ProcessTimeline() {
                 <div className="flex-1 rounded-[1.4rem] border border-navy-900/[0.07] bg-white p-5 shadow-[0_14px_40px_-34px_rgba(6,40,61,.5)] sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-[10px] font-semibold tracking-[0.16em] text-primary-600">0{i + 1} / {step.subtitle}</p>
+                      <p className="text-xs font-semibold tracking-[0.16em] text-primary-600">0{i + 1} / {step.subtitle}</p>
                       <h3 className="mt-2 font-display text-xl font-bold text-navy-900">{step.title}</h3>
                     </div>
-                    <span className="font-mono text-[10px] tracking-widest text-navy-900/20">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="font-mono text-xs tracking-widest text-navy-900/20">{String(i + 1).padStart(2, '0')}</span>
                   </div>
                   <p className="mt-3 text-sm leading-7 text-muted">{step.text}</p>
                 </div>

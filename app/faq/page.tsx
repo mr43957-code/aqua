@@ -1,12 +1,16 @@
 // app/faq/page.tsx
 import { getFaqPageData } from '@/lib/actions/public-data';
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
 import { ChevronDown } from 'lucide-react';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { alternates: { canonical: '/faq' }, title: 'الأسئلة الشائعة', description: 'إجابات عن أكثر الأسئلة شيوعاً حول إنشاء وصيانة حمامات السباحة، الأسعار، ومدة التنفيذ والضمان.' };
+export const metadata = pageMetadata({
+  title: 'الأسئلة الشائعة',
+  description: 'إجابات عن أكثر الأسئلة شيوعاً حول إنشاء وصيانة حمامات السباحة، الأسعار، ومدة التنفيذ والضمان.',
+  path: '/faq',
+});
 
 export default async function FaqPage() {
   let faqs: any[] = [];

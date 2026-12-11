@@ -1,7 +1,7 @@
 // app/about/page.tsx
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAboutPageData, getAboutStats } from '@/lib/actions/public-data';
+import { pageMetadata } from '@/lib/seo';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import PageHero from '@/components/public/PageHero';
@@ -10,11 +10,11 @@ import SectionEyebrow from '@/components/public/SectionEyebrow';
 import { WaveMark } from '@/components/public/icons';
 import { ArrowUpLeft, CheckCircle, Eye, Target, Users } from 'lucide-react';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/about' },
+export const metadata = pageMetadata({
   title: 'من نحن',
-  description: 'تعرف على أكوا فيجن — خبراء إنشاء وصيانة حمامات السباحة وشبكات المياه في مصر.',
-};
+  description: 'تعرف على أكوا فيجن — خبراء إنشاء وصيانة حمامات السباحة وشبكات المياه في مصر، برؤية هندسية وخبرة تنفيذية.',
+  path: '/about',
+});
 
 export default async function AboutPage() {
   let settings: Record<string, string> = {};
@@ -94,7 +94,7 @@ export default async function AboutPage() {
                         {stat.value}
                         <span className="text-primary-300">{stat.suffix ?? ''}</span>
                       </p>
-                      <p className="mt-1 text-[11px] text-white/45">{stat.label}</p>
+                      <p className="mt-1 text-xs text-white/45">{stat.label}</p>
                     </div>
                   ))}
                 </div>

@@ -71,7 +71,7 @@ export default function AddToCartButton({ product }: { product: Product }) {
           أضف للسلة
         </button>
       </div>
-      <p className="text-[11px] text-muted">
+      <p className="text-xs text-muted">
         {stock.label}
         {maxQty !== undefined ? ` — الحد الأقصى ${maxQty} قطعة` : ''}
       </p>

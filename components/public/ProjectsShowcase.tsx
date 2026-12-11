@@ -38,7 +38,7 @@ function ProjectCard({ project, large = false }: { project: Project; large?: boo
         </div>
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent" />
-      <div className="absolute right-4 top-4 z-10 rounded-full border border-white/20 bg-navy-950/25 px-3 py-1.5 text-[10px] font-semibold text-white/85 backdrop-blur-md">
+      <div className="absolute right-4 top-4 z-10 rounded-full border border-white/20 bg-navy-950/25 px-3 py-1.5 text-xs font-semibold text-white/85 backdrop-blur-md">
         {tag}
       </div>
       <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-6">

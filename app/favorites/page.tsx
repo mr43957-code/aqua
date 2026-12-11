@@ -1,15 +1,15 @@
 // app/favorites/page.tsx
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import FavoritesClient from './FavoritesClient';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/favorites' },
+export const metadata = pageMetadata({
   title: 'المفضلة',
   description: 'المنتجات التي حفظتها من متجر أكوا فيجن.',
-  robots: { index: false, follow: true },
-};
+  path: '/favorites',
+  index: false,
+});
 
 export default function FavoritesPage() {
   return (

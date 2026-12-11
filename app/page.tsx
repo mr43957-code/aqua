@@ -1,5 +1,4 @@
 // app/page.tsx — الصفحة الرئيسية
-import type { Metadata } from 'next';
 import Header from '@/components/public/Header';
 import Footer from '@/components/public/Footer';
 import FloatingButtons from '@/components/public/FloatingButtons';
@@ -20,14 +19,15 @@ import LatestArticles from '@/components/public/LatestArticles';
 import VideoCta from '@/components/public/VideoCta';
 import { getHomePageData, getPublicQuotePricing } from '@/lib/actions/public-data';
 import { resolveSiteUrl } from '@/lib/site-url';
+import { pageMetadata } from '@/lib/seo';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'الرئيسية',
+export const metadata = pageMetadata({
+  title: 'إنشاء وصيانة حمامات السباحة وشبكات المياه في مصر',
   description: 'أكوا فيجن — متخصصون في إنشاء وصيانة حمامات السباحة وشبكات المياه بحلول احترافية وجودة عالية في مصر.',
-  alternates: { canonical: '/' },
-};
+  path: '/',
+});
 
 type GalleryImage = { src: string; alt: string };
 
@@ -122,7 +122,7 @@ export default async function HomePage() {
       <JsonLd data={localBusinessLd} />
       <Header />
 
-      <main dir="rtl" className="flex-1">
+      <main id="main-content" dir="rtl" className="flex-1">
         <HomeHero
           slider={heroSlider}
           items={heroItems}

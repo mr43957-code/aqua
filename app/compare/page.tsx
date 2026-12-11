@@ -1,15 +1,15 @@
 // app/compare/page.tsx
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import CompareClient from './CompareClient';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/compare' },
+export const metadata = pageMetadata({
   title: 'مقارنة المنتجات',
   description: 'قارن بين منتجات حمامات السباحة من حيث السعر والتوفر والشركة المصنعة.',
-  robots: { index: false, follow: true },
-};
+  path: '/compare',
+  index: false,
+});
 
 export default function ComparePage() {
   return (

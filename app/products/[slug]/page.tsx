@@ -139,7 +139,7 @@ export default async function ProductDetailPage({ params }: Props) {
               <div className="relative">
                 <ProductGallery images={images} alt={product.name} category={product.category?.name} />
                 {discount > 0 && (
-                  <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-sand-200 px-3 py-1.5 text-[11px] font-bold text-navy-900 shadow-sm">
+                  <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-sand-200 px-3 py-1.5 text-xs font-bold text-navy-900 shadow-sm">
                     خصم {discount}%
                   </span>
                 )}
@@ -147,7 +147,7 @@ export default async function ProductDetailPage({ params }: Props) {
             </div>
 
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                 {product.brand && (
                   <span className="rounded-full bg-navy-900 px-3 py-1.5 text-white">{product.brand.name}</span>
                 )}
@@ -199,7 +199,7 @@ export default async function ProductDetailPage({ params }: Props) {
                     استفسار عبر واتساب
                   </a>
                 </div>
-                <p className="mt-3 text-[11px] leading-5 text-muted">
+                <p className="mt-3 text-xs leading-5 text-muted">
                   تأكيد التوفر والسعر النهائي يتم من فريق المتجر قبل تنفيذ الطلب. لا توجد مدفوعات إلكترونية حالياً.
                 </p>
               </div>

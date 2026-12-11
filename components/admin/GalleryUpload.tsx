@@ -75,7 +75,7 @@ export default function GalleryUpload({ value, onChange, folder = 'general', max
             className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-gray-200 text-gray-400 transition hover:border-primary-400 hover:text-primary-600"
           >
             {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-            <span className="text-[10px] font-medium">{uploading ? 'جارٍ الرفع' : 'إضافة صور'}</span>
+            <span className="text-xs font-medium">{uploading ? 'جارٍ الرفع' : 'إضافة صور'}</span>
           </button>
         )}
       </div>
@@ -109,7 +109,7 @@ export default function GalleryUpload({ value, onChange, folder = 'general', max
           إضافة
         </button>
       </div>
-      <p className="text-[10px] text-gray-400">{value.length} / {max} صور</p>
+      <p className="text-xs text-gray-400">{value.length} / {max} صور</p>
     </div>
   );
 }

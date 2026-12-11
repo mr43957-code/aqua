@@ -119,7 +119,7 @@ export default async function ProjectDetailPage({ params }: Props) {
 
       <section className="bg-navy-950 pb-14 pt-10 text-white">
         <div className="shell">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <Link href="/projects" className="rounded-full border border-white/20 px-3 py-1.5 text-white/70 hover:text-white">المشاريع</Link>
             {project.service && (
               <Link href={`/projects?service=${project.service.slug || project.service.id}`} className="rounded-full bg-white/10 px-3 py-1.5 text-white/90 hover:bg-white/15">
@@ -136,7 +136,7 @@ export default async function ProjectDetailPage({ params }: Props) {
             <dl className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {facts.map(({ icon: Icon, label, value }) => (
                 <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
-                  <dt className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-white/45">
+                  <dt className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-white/45">
                     <Icon className="h-3.5 w-3.5 text-primary-300" /> {label}
                   </dt>
                   <dd className="mt-1.5 text-sm font-semibold text-white">{value}</dd>
@@ -221,7 +221,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                       </div>
                       <div className="min-w-0">
                         <p className="line-clamp-2 text-xs font-bold leading-5 text-navy-900 group-hover:text-primary-700">{row.title}</p>
-                        {row.location && <p className="mt-0.5 text-[10px] text-muted">{row.location}</p>}
+                        {row.location && <p className="mt-0.5 text-xs text-muted">{row.location}</p>}
                       </div>
                     </Link>
                   ))}

@@ -57,12 +57,14 @@ export default function TrackClient() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2 mb-8">
-        <input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)}
+        <label htmlFor="track-order-number" className="sr-only">رقم الطلب</label>
+        <input id="track-order-number" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search()}
           placeholder="رقم الطلب (ORD-...)"
           autoComplete="off"
           className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-        <input value={phone} onChange={(e) => setPhone(e.target.value)}
+        <label htmlFor="track-phone" className="sr-only">رقم الهاتف</label>
+        <input id="track-phone" value={phone} onChange={(e) => setPhone(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search()}
           placeholder="رقم الهاتف"
           inputMode="tel"
@@ -110,7 +112,7 @@ export default function TrackClient() {
                       <div className={`w-9 h-9 rounded-full flex items-center justify-center border-2 text-sm ${done ? 'bg-green-500 border-green-500 text-white' : active ? `${info.color} border-transparent text-white` : 'bg-white border-gray-200 text-gray-300'}`}>
                         {done ? <CheckCircle className="w-5 h-5" /> : info.icon}
                       </div>
-                      <span className={`text-[10px] font-medium text-center leading-tight ${active ? 'text-primary-700' : done ? 'text-green-600' : 'text-gray-300'}`}>
+                      <span className={`text-xs font-medium text-center leading-tight ${active ? 'text-primary-700' : done ? 'text-green-600' : 'text-gray-300'}`}>
                         {info.label}
                       </span>
                     </div>

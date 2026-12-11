@@ -1,15 +1,15 @@
 // app/cart/page.tsx
-import type { Metadata } from 'next';
 import PublicLayout from '@/components/public/PublicLayout';
 import Breadcrumbs from '@/components/public/Breadcrumbs';
 import CartClient from './CartClient';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/cart' },
+export const metadata = pageMetadata({
   title: 'سلة المشتريات',
   description: 'راجع منتجات سلة التسوق، عدّل الكميات، ثم تابع إتمام الطلب من متجر أكوا فيجن.',
-  robots: { index: false, follow: true },
-};
+  path: '/cart',
+  index: false,
+});
 
 export default function CartPage() {
   return (

@@ -16,7 +16,7 @@ export default async function Header() {
     // الواجهة تعمل بالقيم الافتراضية حتى لو تعذر الاتصال
   }
 
-  const links = (menuItems as any[]).length
+  const baseLinks = (menuItems as any[]).length
     ? (menuItems as any[]).map((m) => ({ href: m.url, label: m.label }))
     : [
         { href: '/', label: 'الرئيسية' },
@@ -27,6 +27,16 @@ export default async function Header() {
         { href: '/blog', label: 'المدونة' },
         { href: '/contact', label: 'اتصل بنا' },
       ];
+
+  // مسارات لا يجوز أن تختفي من التنقل حتى لو لم تُضف إلى قائمة لوحة التحكم
+  const requiredLinks = [
+    { href: '/design', label: 'استوديو التصميم' },
+    { href: '/quote', label: 'الحاسبة التفصيلية' },
+  ];
+  const links = [
+    ...baseLinks,
+    ...requiredLinks.filter((required) => !baseLinks.some((link) => link.href === required.href)),
+  ];
 
   const siteName = settings.site_name ?? SITE_NAME;
   const logoUrl = settings.site_logo_url ?? null;
