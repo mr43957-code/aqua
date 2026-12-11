@@ -1,9 +1,22 @@
 // components/public/Header.tsx
 import { getPublicSiteSettings, getMenuItems } from '@/lib/actions/public-data';
 import { PHONE_DISPLAY, SITE_NAME } from '@/lib/site-config';
+import { localePath, type Locale } from '@/lib/i18n';
 import HeaderClient from './HeaderClient';
 
-export default async function Header() {
+const EN_LINKS = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About' },
+  { href: '/services', label: 'Services' },
+  { href: '/projects', label: 'Projects' },
+  { href: '/products', label: 'Shop' },
+  { href: '/design', label: 'Design Studio' },
+  { href: '/quote', label: 'Get a Quote' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/contact', label: 'Contact' },
+];
+
+export default async function Header({ locale = 'ar' }: { locale?: Locale }) {
   let settings: Record<string, string | null> = {};
   let menuItems: Array<{ url: string; label: string }> = [];
 
@@ -16,33 +29,40 @@ export default async function Header() {
     // الواجهة تعمل بالقيم الافتراضية حتى لو تعذر الاتصال
   }
 
-  const baseLinks = (menuItems as any[]).length
-    ? (menuItems as any[]).map((m) => ({ href: m.url, label: m.label }))
-    : [
-        { href: '/', label: 'الرئيسية' },
-        { href: '/about', label: 'من نحن' },
-        { href: '/services', label: 'الخدمات' },
-        { href: '/projects', label: 'المشاريع' },
-        { href: '/products', label: 'المتجر' },
-        { href: '/blog', label: 'المدونة' },
-        { href: '/contact', label: 'اتصل بنا' },
-      ];
+  let links: { href: string; label: string }[];
 
-  // مسارات لا يجوز أن تختفي من التنقل حتى لو لم تُضف إلى قائمة لوحة التحكم
-  const requiredLinks = [
-    { href: '/design', label: 'استوديو التصميم' },
-    { href: '/quote', label: 'الحاسبة التفصيلية' },
-  ];
-  const links = [
-    ...baseLinks,
-    ...requiredLinks.filter((required) => !baseLinks.some((link) => link.href === required.href)),
-  ];
+  if (locale === 'en') {
+    // النسخة الإنجليزية تستخدم تنقلًا ثابتًا واضحًا بدل قائمة لوحة التحكم العربية.
+    links = EN_LINKS.map((link) => ({ href: localePath('en', link.href), label: link.label }));
+  } else {
+    const baseLinks = (menuItems as any[]).length
+      ? (menuItems as any[]).map((m) => ({ href: m.url, label: m.label }))
+      : [
+          { href: '/', label: 'الرئيسية' },
+          { href: '/about', label: 'من نحن' },
+          { href: '/services', label: 'الخدمات' },
+          { href: '/projects', label: 'المشاريع' },
+          { href: '/products', label: 'المتجر' },
+          { href: '/blog', label: 'المدونة' },
+          { href: '/contact', label: 'اتصل بنا' },
+        ];
 
-  const siteName = settings.site_name ?? SITE_NAME;
+    // مسارات لا يجوز أن تختفي من التنقل حتى لو لم تُضف إلى قائمة لوحة التحكم
+    const requiredLinks = [
+      { href: '/design', label: 'استوديو التصميم' },
+      { href: '/quote', label: 'الحاسبة التفصيلية' },
+    ];
+    links = [
+      ...baseLinks,
+      ...requiredLinks.filter((required) => !baseLinks.some((link) => link.href === required.href)),
+    ];
+  }
+
+  const siteName = locale === 'en' ? 'Aqua Vision' : settings.site_name ?? SITE_NAME;
   const logoUrl = settings.site_logo_url ?? null;
   const phone = settings.contact_phone ?? PHONE_DISPLAY;
   const announcement =
-    settings.header_announcement_active === 'true' && settings.header_announcement
+    locale === 'ar' && settings.header_announcement_active === 'true' && settings.header_announcement
       ? settings.header_announcement
       : null;
 
@@ -53,6 +73,7 @@ export default async function Header() {
       logoUrl={logoUrl}
       phone={phone}
       announcement={announcement}
+      locale={locale}
     />
   );
 }

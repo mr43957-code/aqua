@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { Check, Heart, Scale, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types';
 import { discountPercent, productUnitPrice, stockInfo } from '@/lib/catalog';
+import { localePath, type Locale } from '@/lib/i18n';
 import ProductVisual from './ProductVisual';
 
 export function toSavedProduct(product: Product): SavedProduct {
@@ -27,7 +28,9 @@ export function toSavedProduct(product: Product): SavedProduct {
   };
 }
 
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({ product, locale = 'ar' }: { product: Product; locale?: Locale }) {
+  const isEn = locale === 'en';
+  const lp = (path: string) => localePath(locale, path);
   const addItem = useCartStore((s) => s.addItem);
   const toggleFavorite = useSavedStore((s) => s.toggleFavorite);
   const toggleCompare = useSavedStore((s) => s.toggleCompare);
@@ -37,32 +40,32 @@ export default function ProductCard({ product }: { product: Product }) {
 
   const price = productUnitPrice(product);
   const discount = discountPercent(product);
-  const stock = stockInfo(product.stock_status);
+  const stock = stockInfo(product.stock_status, locale);
   const unavailable = !stock.available;
 
   const handleAdd = () => {
     if (unavailable) return;
     addItem({ productId: product.id, name: product.name, price, image_url: product.image_url });
     setAdded(true);
-    toast.success('تمت الإضافة إلى السلة');
+    toast.success(isEn ? 'Added to cart' : 'تمت الإضافة إلى السلة');
     setTimeout(() => setAdded(false), 1500);
   };
 
   const handleFavorite = () => {
     const nowFavorite = toggleFavorite(toSavedProduct(product));
-    toast.success(nowFavorite ? 'أُضيف إلى المفضلة' : 'أُزيل من المفضلة');
+    toast.success(nowFavorite ? (isEn ? 'Added to favorites' : 'أُضيف إلى المفضلة') : (isEn ? 'Removed from favorites' : 'أُزيل من المفضلة'));
   };
 
   const handleCompare = () => {
     const result = toggleCompare(toSavedProduct(product));
-    if (result === 'full') toast.error(`يمكن مقارنة ${MAX_COMPARE} منتجات كحد أقصى`);
-    else toast.success(result === 'added' ? 'أُضيف إلى المقارنة' : 'أُزيل من المقارنة');
+    if (result === 'full') toast.error(isEn ? `You can compare up to ${MAX_COMPARE} products` : `يمكن مقارنة ${MAX_COMPARE} منتجات كحد أقصى`);
+    else toast.success(result === 'added' ? (isEn ? 'Added to comparison' : 'أُضيف إلى المقارنة') : (isEn ? 'Removed from comparison' : 'أُزيل من المقارنة'));
   };
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-navy-900/[0.07] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-float">
       <div className="relative">
-        <Link href={`/products/${product.slug}`} className="relative block aspect-[4/3.4] overflow-hidden bg-white">
+        <Link href={lp(`/products/${product.slug}`)} className="relative block aspect-[4/3.4] overflow-hidden bg-white">
           <ProductVisual
             src={product.image_url}
             alt={product.name}
@@ -74,12 +77,12 @@ export default function ProductCard({ product }: { product: Product }) {
 
         {discount > 0 && (
           <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-sand-200 px-2.5 py-1 text-xs font-bold tracking-wide text-navy-900">
-            خصم {discount}%
+            {isEn ? `${discount}% off` : `خصم ${discount}%`}
           </span>
         )}
         {!stock.available && (
           <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-navy-950/70 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
-            غير متوفر
+            {isEn ? 'Out of stock' : 'غير متوفر'}
           </span>
         )}
 
@@ -87,7 +90,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <button
             type="button"
             onClick={handleFavorite}
-            aria-label={favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+            aria-label={favorite ? (isEn ? 'Remove from favorites' : 'إزالة من المفضلة') : (isEn ? 'Add to favorites' : 'إضافة إلى المفضلة')}
             aria-pressed={favorite}
             className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur transition ${
               favorite
@@ -100,7 +103,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <button
             type="button"
             onClick={handleCompare}
-            aria-label={comparing ? 'إزالة من المقارنة' : 'إضافة إلى المقارنة'}
+            aria-label={comparing ? (isEn ? 'Remove from comparison' : 'إزالة من المقارنة') : (isEn ? 'Add to comparison' : 'إضافة إلى المقارنة')}
             aria-pressed={comparing}
             className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur transition ${
               comparing
@@ -114,11 +117,11 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <Link href={`/products/${product.slug}`}>
+        <Link href={lp(`/products/${product.slug}`)}>
           <h3 className="line-clamp-2 min-h-[2.75rem] text-sm font-bold leading-6 text-navy-900 transition hover:text-primary-700">{product.name}</h3>
         </Link>
         {product.short_description && <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted">{product.short_description}</p>}
-        <p className="mt-1 text-xs text-muted/70">{product.brand?.name || product.category?.name || 'معدات مسابح'}</p>
+        <p className="mt-1 text-xs text-muted/70">{product.brand?.name || product.category?.name || (isEn ? 'Pool equipment' : 'معدات مسابح')}</p>
 
         <div className="mt-auto flex items-end justify-between gap-2 pt-4">
           <div className="flex flex-wrap items-baseline gap-1.5">
@@ -131,7 +134,7 @@ export default function ProductCard({ product }: { product: Product }) {
             onClick={handleAdd}
             disabled={unavailable}
             className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-navy-900 text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-navy-900/15"
-            aria-label={unavailable ? 'غير متوفر' : added ? 'تمت الإضافة' : 'أضف للسلة'}
+            aria-label={unavailable ? (isEn ? 'Out of stock' : 'غير متوفر') : added ? (isEn ? 'Added' : 'تمت الإضافة') : (isEn ? 'Add to cart' : 'أضف للسلة')}
           >
             {added ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
           </button>

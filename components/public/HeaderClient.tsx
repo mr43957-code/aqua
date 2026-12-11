@@ -10,6 +10,8 @@ import { ArrowUpLeft, Heart, Menu, Phone, Scale, Search, ShoppingCart, X } from 
 import { clsx } from 'clsx';
 import { PHONE_DISPLAY, whatsappLink } from '@/lib/site-config';
 import { useSavedStore } from '@/store/savedStore';
+import { localePath, type Locale } from '@/lib/i18n';
+import LanguageSwitcher from './LanguageSwitcher';
 import { WaveMark, WhatsAppIcon } from './icons';
 
 type Props = {
@@ -18,9 +20,10 @@ type Props = {
   logoUrl: string | null;
   phone: string;
   announcement: string | null;
+  locale?: Locale;
 };
 
-export default function HeaderClient({ links, siteName, logoUrl, phone, announcement }: Props) {
+export default function HeaderClient({ links, siteName, logoUrl, phone, announcement, locale = 'ar' }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,7 +36,51 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
   const searchRef = useRef<HTMLInputElement>(null);
   const headerRef = useRef<HTMLElement>(null);
 
-  const isHome = pathname === '/';
+  const lp = (path: string) => localePath(locale, path);
+  const c =
+    locale === 'en'
+      ? {
+          skip: 'Skip to content',
+          mainNav: 'Main navigation',
+          quote: 'Get a quote',
+          search: 'Search',
+          searchSite: 'Search the site',
+          searchPlaceholder: 'Search the site...',
+          closeSearch: 'Close search',
+          favorites: 'Favorites',
+          compare: 'Compare products',
+          cart: 'Shopping cart',
+          openMenu: 'Open menu',
+          closeMenu: 'Close menu',
+          mobileMenu: 'Mobile menu',
+          whatsapp: 'WhatsApp',
+          track: 'Track order',
+          compareShort: 'Compare',
+          cartShort: 'Cart',
+          whatsappMessage: 'Hello, I would like to ask about Aqua Vision services',
+        }
+      : {
+          skip: 'تجاوز إلى المحتوى',
+          mainNav: 'التنقل الرئيسي',
+          quote: 'اطلب عرض سعر',
+          search: 'بحث',
+          searchSite: 'بحث الموقع',
+          searchPlaceholder: 'ابحث في الموقع...',
+          closeSearch: 'إغلاق البحث',
+          favorites: 'المفضلة',
+          compare: 'مقارنة المنتجات',
+          cart: 'سلة المشتريات',
+          openMenu: 'فتح القائمة',
+          closeMenu: 'إغلاق القائمة',
+          mobileMenu: 'قائمة الموبايل',
+          whatsapp: 'واتساب',
+          track: 'تتبع طلبي',
+          compareShort: 'المقارنة',
+          cartShort: 'السلة',
+          whatsappMessage: 'مرحباً، أرغب في الاستفسار عن خدمات أكوا فيجن',
+        };
+
+  const isHome = pathname === '/' || pathname === '/en';
   const solid = !isHome || scrolled || mobileOpen || searchOpen;
   const displayPhone = phone || PHONE_DISPLAY;
 
@@ -87,7 +134,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
     e.preventDefault();
     const query = searchQuery.trim();
     if (query) {
-      router.push(`/search?q=${encodeURIComponent(query)}`);
+      router.push(`${lp('/search')}?q=${encodeURIComponent(query)}`);
       setSearchOpen(false);
       setMobileOpen(false);
       setSearchQuery('');
@@ -100,7 +147,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
   return (
     <header
       ref={headerRef}
-      dir="rtl"
+      dir={locale === 'en' ? 'ltr' : 'rtl'}
       className={clsx(
         'relative z-50 transition-[background-color,box-shadow,border-color] duration-500',
         isHome ? 'fixed inset-x-0 top-0' : 'sticky top-0',
@@ -111,9 +158,12 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-navy-900 focus:shadow-xl"
+        className={clsx(
+          'sr-only focus:not-sr-only focus:fixed focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-navy-900 focus:shadow-xl',
+          locale === 'en' ? 'focus:left-4' : 'focus:right-4'
+        )}
       >
-        تجاوز إلى المحتوى
+        {c.skip}
       </a>
       {announcement && (
         <div className="bg-primary-500 px-4 py-1.5 text-center text-xs font-semibold text-navy-950">
@@ -122,7 +172,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
       )}
 
       <div className="shell flex h-[78px] items-center justify-between gap-3">
-        <Link href="/" className="group flex flex-shrink-0 items-center gap-2.5" aria-label={`${siteName} WATER SYSTEMS`}>
+        <Link href={lp('/')} className="group flex flex-shrink-0 items-center gap-2.5" aria-label={`${siteName} WATER SYSTEMS`}>
           {logoUrl ? (
             <span className="relative h-11 w-11 overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-1">
               <Image src={logoUrl} alt={siteName} fill sizes="44px" className="object-contain" />
@@ -138,7 +188,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="التنقل الرئيسي">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label={c.mainNav}>
           {links.slice(0, 8).map((l) => {
             const active = pathname === l.href || (l.href !== '/' && pathname.startsWith(`${l.href}/`));
             return (
@@ -163,8 +213,8 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <Link href="/#quote" className="btn btn-primary !hidden !min-h-10 !px-4 !text-xs md:!inline-flex">
-            اطلب عرض سعر
+          <Link href={lp('/#quote')} className="btn btn-primary !hidden !min-h-10 !px-4 !text-xs md:!inline-flex">
+            {c.quote}
             <ArrowUpLeft className="h-3.5 w-3.5" />
           </Link>
 
@@ -176,6 +226,8 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
             <span dir="ltr">{displayPhone}</span>
           </a>
 
+          <LanguageSwitcher locale={locale} />
+
           <button
             type="button"
             onClick={() => {
@@ -183,14 +235,14 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
               setMobileOpen(false);
             }}
             className={iconButton}
-            aria-label="بحث"
+            aria-label={c.search}
             aria-expanded={searchOpen}
             aria-controls="site-search-panel"
           >
             <Search className="h-[18px] w-[18px]" />
           </button>
 
-          <Link href="/favorites" aria-label="المفضلة" className={clsx(iconButton, 'hidden md:inline-flex')}>
+          <Link href={lp('/favorites')} aria-label={c.favorites} className={clsx(iconButton, 'hidden md:inline-flex')}>
             <Heart className="h-[18px] w-[18px]" />
             {favoritesCount > 0 && (
               <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
@@ -199,7 +251,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
             )}
           </Link>
 
-          <Link href="/compare" aria-label="مقارنة المنتجات" className={clsx(iconButton, 'hidden md:inline-flex')}>
+          <Link href={lp('/compare')} aria-label={c.compare} className={clsx(iconButton, 'hidden md:inline-flex')}>
             <Scale className="h-[18px] w-[18px]" />
             {compareCount > 0 && (
               <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-navy-900 px-1 text-xs font-bold text-white">
@@ -208,7 +260,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
             )}
           </Link>
 
-          <Link href="/cart" aria-label="سلة المشتريات" className={iconButton}>
+          <Link href={lp('/cart')} aria-label={c.cart} className={iconButton}>
             <ShoppingCart className="h-[18px] w-[18px]" />
             {totalItems > 0 && (
               <span className="absolute -left-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-xs font-bold text-navy-950">
@@ -224,7 +276,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
               setMobileOpen((open) => !open);
               setSearchOpen(false);
             }}
-            aria-label={mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-label={mobileOpen ? c.closeMenu : c.openMenu}
             aria-expanded={mobileOpen}
             aria-controls="site-mobile-menu"
           >
@@ -238,7 +290,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           id="site-search-panel"
           className="absolute inset-x-0 top-full border-t border-white/10 bg-navy-950/98 p-4 shadow-2xl backdrop-blur-xl"
           role="search"
-          aria-label="بحث الموقع"
+          aria-label={c.searchSite}
         >
           <form onSubmit={handleSearch} className="shell flex items-center gap-2">
             <input
@@ -247,18 +299,18 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
               enterKeyHint="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث في الموقع..."
-              aria-label="ابحث في الموقع"
+              placeholder={c.searchPlaceholder}
+              aria-label={c.searchSite}
               className="field !border-white/10 !bg-white/10 !text-white placeholder:!text-white/60"
             />
             <button type="submit" className="btn btn-primary !min-h-11 !px-5">
-              بحث
+              {c.search}
             </button>
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
               className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-white/60 transition hover:text-white"
-              aria-label="إغلاق البحث"
+              aria-label={c.closeSearch}
             >
               <X className="h-4 w-4" />
             </button>
@@ -271,7 +323,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           id="site-mobile-menu"
           className="absolute inset-x-0 top-full max-h-[calc(100svh-78px)] overflow-y-auto border-t border-white/10 bg-navy-950/98 shadow-2xl backdrop-blur-xl lg:hidden"
         >
-          <nav className="shell flex flex-col py-4" aria-label="قائمة الموبايل">
+          <nav className="shell flex flex-col py-4" aria-label={c.mobileMenu}>
             {links.map((l, i) => {
               const active = pathname === l.href;
               return (
@@ -294,25 +346,26 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           </nav>
 
           <div className="shell grid gap-2 border-t border-white/10 py-4 sm:grid-cols-2">
-            <Link href="/#quote" onClick={() => setMobileOpen(false)} className="btn btn-primary w-full">
-              اطلب عرض سعر
+            <Link href={lp('/#quote')} onClick={() => setMobileOpen(false)} className="btn btn-primary w-full">
+              {c.quote}
               <ArrowUpLeft className="h-4 w-4" />
             </Link>
-            <a href={whatsappLink('مرحباً، أرغب في الاستفسار عن خدمات أكوا فيجن')} target="_blank" rel="noopener noreferrer" className="btn btn-outline-light w-full">
+            <a href={whatsappLink(c.whatsappMessage)} target="_blank" rel="noopener noreferrer" className="btn btn-outline-light w-full">
               <WhatsAppIcon className="h-4 w-4" />
-              واتساب
+              {c.whatsapp}
             </a>
             <a href={`tel:${displayPhone.replace(/\s/g, '')}`} className="flex items-center justify-center gap-2 py-3 text-sm font-semibold text-white/65 sm:col-span-2">
               <Phone className="h-4 w-4 text-primary-300" />
               <span dir="ltr">{displayPhone}</span>
             </a>
-            <Link href="/track" onClick={() => setMobileOpen(false)} className="py-2 text-center text-xs text-white/60 hover:text-white sm:col-span-2">
-              تتبع طلبي
+            <Link href={lp('/track')} onClick={() => setMobileOpen(false)} className="py-2 text-center text-xs text-white/60 hover:text-white sm:col-span-2">
+              {c.track}
             </Link>
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-white/10 pt-3 text-xs text-white/55 sm:col-span-2">
-              <Link href="/favorites" onClick={() => setMobileOpen(false)} className="hover:text-white">المفضلة ({favoritesCount})</Link>
-              <Link href="/compare" onClick={() => setMobileOpen(false)} className="hover:text-white">المقارنة ({compareCount})</Link>
-              <Link href="/cart" onClick={() => setMobileOpen(false)} className="hover:text-white">السلة ({totalItems})</Link>
+              <Link href={lp('/favorites')} onClick={() => setMobileOpen(false)} className="hover:text-white">{c.favorites} ({favoritesCount})</Link>
+              <Link href={lp('/compare')} onClick={() => setMobileOpen(false)} className="hover:text-white">{c.compareShort} ({compareCount})</Link>
+              <Link href={lp('/cart')} onClick={() => setMobileOpen(false)} className="hover:text-white">{c.cartShort} ({totalItems})</Link>
+              <LanguageSwitcher locale={locale} variant="mobile" />
             </div>
           </div>
         </div>

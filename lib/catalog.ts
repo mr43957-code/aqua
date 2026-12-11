@@ -53,15 +53,16 @@ export function discountPercent(product: PriceLike): number {
 
 export type StockInfo = { label: string; tone: 'success' | 'warning' | 'danger'; available: boolean };
 
-export function stockInfo(status: StockStatus): StockInfo {
+export function stockInfo(status: StockStatus, locale: 'ar' | 'en' = 'ar'): StockInfo {
+  const en = locale === 'en';
   switch (status) {
     case 'out_of_stock':
-      return { label: 'غير متوفر حالياً', tone: 'danger', available: false };
+      return { label: en ? 'Out of stock' : 'غير متوفر حالياً', tone: 'danger', available: false };
     case 'pre_order':
-      return { label: 'متاح للطلب المسبق', tone: 'warning', available: true };
+      return { label: en ? 'Available for pre-order' : 'متاح للطلب المسبق', tone: 'warning', available: true };
     case 'in_stock':
     default:
-      return { label: 'متوفر', tone: 'success', available: true };
+      return { label: en ? 'In stock' : 'متوفر', tone: 'success', available: true };
   }
 }
 

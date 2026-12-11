@@ -5,15 +5,18 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { isOptimizableImage } from '@/lib/catalog';
+import type { Locale } from '@/lib/i18n';
 import ProductVisual from './ProductVisual';
 
 type Props = {
   images: string[];
   alt: string;
   category?: string | null;
+  locale?: Locale;
 };
 
-export default function ProductGallery({ images, alt, category }: Props) {
+export default function ProductGallery({ images, alt, category, locale = 'ar' }: Props) {
+  const isEn = locale === 'en';
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
   const safeImages = images.filter(Boolean);
@@ -30,7 +33,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
         {current ? (
           <Image
             src={current}
-            alt={`${alt} — صورة ${active + 1}`}
+            alt={`${alt}${isEn ? ` — image ${active + 1}` : ` — صورة ${active + 1}`}`}
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 50vw"
@@ -46,7 +49,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
             type="button"
             onClick={() => setZoom(true)}
             className="absolute bottom-3 left-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
-            aria-label="تكبير الصورة"
+            aria-label={isEn ? 'Zoom image' : 'تكبير الصورة'}
           >
             <Expand className="h-4 w-4" />
           </button>
@@ -58,7 +61,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
               type="button"
               onClick={() => move(-1)}
               className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
-              aria-label="الصورة السابقة"
+              aria-label={isEn ? 'Previous image' : 'الصورة السابقة'}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -66,7 +69,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
               type="button"
               onClick={() => move(1)}
               className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-navy-800 shadow-sm backdrop-blur transition hover:bg-white"
-              aria-label="الصورة التالية"
+              aria-label={isEn ? 'Next image' : 'الصورة التالية'}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -81,7 +84,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
               key={`${url}-${index}`}
               type="button"
               onClick={() => setActive(index)}
-              aria-label={`عرض الصورة ${index + 1}`}
+              aria-label={isEn ? `View image ${index + 1}` : `عرض الصورة ${index + 1}`}
               aria-current={index === active}
               className={`relative aspect-square overflow-hidden rounded-xl border bg-white transition ${
                 index === active ? 'border-primary-500 ring-2 ring-primary-200' : 'border-navy-900/10 hover:border-primary-300'
@@ -89,7 +92,7 @@ export default function ProductGallery({ images, alt, category }: Props) {
             >
               <Image
                 src={url}
-                alt={`${alt} مصغّرة ${index + 1}`}
+                alt={`${alt}${isEn ? ` thumbnail ${index + 1}` : ` مصغّرة ${index + 1}`}`}
                 fill
                 sizes="80px"
                 className="object-contain p-1"
@@ -105,14 +108,14 @@ export default function ProductGallery({ images, alt, category }: Props) {
           className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/90 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="عرض الصورة بالحجم الكامل"
+          aria-label={isEn ? 'View full-size image' : 'عرض الصورة بالحجم الكامل'}
           onClick={() => setZoom(false)}
         >
           <button
             type="button"
             onClick={() => setZoom(false)}
             className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-navy-900"
-            aria-label="إغلاق"
+            aria-label={isEn ? 'Close' : 'إغلاق'}
           >
             <X className="h-5 w-5" />
           </button>

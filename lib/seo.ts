@@ -1,25 +1,28 @@
-// lib/seo.ts — بناء Metadata موحّد لكل صفحة (canonical + Open Graph + Twitter)
+// lib/seo.ts — بناء Metadata موحّد لكل صفحة (canonical + hreflang + Open Graph + Twitter)
 import type { Metadata } from 'next';
+import { localeAlternates, localePath, type Locale } from '@/lib/i18n';
 
 export const SITE_NAME = 'أكوا فيجن';
+export const SITE_NAME_EN = 'Aqua Vision';
 
 type PageMetadataInput = {
   /** عنوان الصفحة فقط، وسيُضاف إليه اسم الموقع تلقائيًا عبر قالب الجذر. */
   title: string;
   description: string;
-  /** المسار النسبي، مثل: /about */
+  /** المسار المنطقي بدون بادئة اللغة، مثل: /about */
   path: string;
   /** نوع Open Graph، الافتراضي website. */
   type?: 'website' | 'article';
   /** صفحات لا تُفهرَس (سلة، مفضلة، بحث...) تمرّر false. */
   index?: boolean;
+  /** لغة الصفحة، الافتراضي العربية. */
+  locale?: Locale;
 };
 
 /**
- * يُنشئ Metadata كاملة للصفحة.
- * - title يُمرَّر كعنوان الصفحة ليُطبَّق عليه قالب `%s | أكوا فيجن` من layout.
+ * يُنشئ Metadata كاملة للصفحة مع canonical وhreflang بين العربية والإنجليزية.
+ * - title يُمرَّر كعنوان الصفحة ليُطبَّق عليه قالب اللغة من layout.
  * - openGraph/twitter يُملآن بالكامل لأن Next يستبدل الكائن بالكامل ولا يدمجه.
- * - الصورة تُترك لملف app/opengraph-image.tsx (أولوية أعلى من metadata).
  */
 export function pageMetadata({
   title,
@@ -27,20 +30,26 @@ export function pageMetadata({
   path,
   type = 'website',
   index = true,
+  locale = 'ar',
 }: PageMetadataInput): Metadata {
-  const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+  const siteName = locale === 'en' ? SITE_NAME_EN : SITE_NAME;
+  const fullTitle = title.includes(siteName) ? title : `${title} | ${siteName}`;
+  const canonical = localePath(locale, path);
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical,
+      languages: localeAlternates(path),
+    },
     robots: index ? undefined : { index: false, follow: true },
     openGraph: {
       type,
-      locale: 'ar_EG',
-      siteName: SITE_NAME,
+      locale: locale === 'en' ? 'en_US' : 'ar_EG',
+      siteName,
       title: fullTitle,
       description,
-      url: path,
+      url: canonical,
     },
     twitter: {
       card: 'summary_large_image',

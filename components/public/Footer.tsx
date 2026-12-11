@@ -4,33 +4,88 @@ import Image from 'next/image';
 import { getPublicSiteSettings, getFooterColumns } from '@/lib/actions/public-data';
 import { ArrowUpLeft, Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Twitter, Youtube } from 'lucide-react';
 import { PHONE_DISPLAY, SITE_NAME, whatsappLink } from '@/lib/site-config';
+import { localePath, type Locale } from '@/lib/i18n';
 import { WaveMark, WhatsAppIcon } from './icons';
 
-export default async function Footer() {
+const EN_QUICK_LINKS = [
+  { href: '/about', label: 'About us' },
+  { href: '/services', label: 'Services' },
+  { href: '/projects', label: 'Projects' },
+  { href: '/products', label: 'Shop' },
+  { href: '/design', label: 'Design Studio' },
+  { href: '/quote', label: 'Get a Quote' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/faq', label: 'FAQ' },
+];
+
+const EN_SERVICES = [
+  'Pool construction',
+  'Pool maintenance',
+  'Water networks',
+  'Water filtration',
+  'Underwater lighting',
+];
+
+export default async function Footer({ locale = 'ar' }: { locale?: Locale }) {
+  const isEn = locale === 'en';
+  const lp = (path: string) => localePath(locale, path);
+
   let settings: Record<string, string | null> = {};
   let columns: any[] = [];
   try {
     [settings, columns] = await Promise.all([getPublicSiteSettings(), getFooterColumns()]);
   } catch {}
 
-  const siteName = settings.site_name ?? SITE_NAME;
+  const siteName = isEn ? 'Aqua Vision' : settings.site_name ?? SITE_NAME;
   const logoUrl = settings.site_logo_url;
-  const aboutText = settings.footer_about_text ?? settings.site_description ?? '';
-  const copyright = settings.footer_copyright ?? `© ${new Date().getFullYear()} ${siteName}. جميع الحقوق محفوظة.`;
+  const aboutText = isEn
+    ? 'Aqua Vision designs, builds and maintains swimming pools and water systems across Egypt — engineering-led, detail-driven, and built to last.'
+    : settings.footer_about_text ?? settings.site_description ?? '';
+  const copyright = isEn
+    ? `© ${new Date().getFullYear()} ${siteName}. All rights reserved.`
+    : settings.footer_copyright ?? `© ${new Date().getFullYear()} ${siteName}. جميع الحقوق محفوظة.`;
   const phone = settings.contact_phone ?? PHONE_DISPLAY;
   const phone2 = settings.contact_phone_2;
 
+  const t = isEn
+    ? {
+        contact: 'Contact us',
+        quickLinks: 'Quick links',
+        services: 'Our services',
+        noLinks: 'No links',
+        whatsapp: 'WhatsApp now',
+        whatsappMessage: 'Hello, I would like to contact Aqua Vision',
+        search: 'Search',
+        track: 'Track order',
+        privacy: 'Privacy policy',
+        terms: 'Terms of use',
+        social: { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', twitter: 'X (Twitter)', linkedin: 'LinkedIn' },
+      }
+    : {
+        contact: 'تواصل معنا',
+        quickLinks: 'روابط سريعة',
+        services: 'خدماتنا',
+        noLinks: 'لا توجد روابط',
+        whatsapp: 'واتساب الآن',
+        whatsappMessage: 'مرحباً، أرغب في التواصل مع أكوا فيجن',
+        search: 'البحث',
+        track: 'تتبع طلبي',
+        privacy: 'سياسة الخصوصية',
+        terms: 'شروط الاستخدام',
+        social: { facebook: 'فيسبوك', instagram: 'إنستغرام', youtube: 'يوتيوب', twitter: 'تويتر', linkedin: 'لينكدإن' },
+      };
+
   const socialLinks = [
-    { url: settings.social_facebook, icon: Facebook, label: 'فيسبوك' },
-    { url: settings.social_instagram, icon: Instagram, label: 'إنستغرام' },
-    { url: settings.social_youtube, icon: Youtube, label: 'يوتيوب' },
-    { url: settings.social_twitter, icon: Twitter, label: 'تويتر' },
-    { url: settings.social_linkedin, icon: Linkedin, label: 'لينكدإن' },
+    { url: settings.social_facebook, icon: Facebook, label: t.social.facebook },
+    { url: settings.social_instagram, icon: Instagram, label: t.social.instagram },
+    { url: settings.social_youtube, icon: Youtube, label: t.social.youtube },
+    { url: settings.social_twitter, icon: Twitter, label: t.social.twitter },
+    { url: settings.social_linkedin, icon: Linkedin, label: t.social.linkedin },
   ].filter((s): s is { url: string; icon: typeof Facebook; label: string } => Boolean(s.url));
 
   const brand = (
     <div>
-      <Link href="/" className="inline-flex items-center gap-3" aria-label={`${siteName} WATER SYSTEMS`}>
+      <Link href={lp('/')} className="inline-flex items-center gap-3" aria-label={`${siteName} WATER SYSTEMS`}>
         {logoUrl ? (
           <span className="relative h-12 w-12 overflow-hidden rounded-2xl border border-white/10 bg-white/10 p-1">
             <Image src={logoUrl} alt={siteName} fill sizes="48px" className="object-contain" />
@@ -46,8 +101,8 @@ export default async function Footer() {
         </span>
       </Link>
       {aboutText && <p className="mt-5 max-w-sm text-sm leading-8 text-white/60">{aboutText}</p>}
-      <Link href="/#quote" className="btn btn-primary mt-6 !min-h-11 !px-5 !text-xs">
-        اطلب عرض سعر
+      <Link href={lp('/#quote')} className="btn btn-primary mt-6 !min-h-11 !px-5 !text-xs">
+        {isEn ? 'Get a quote' : 'اطلب عرض سعر'}
         <ArrowUpLeft className="h-4 w-4" />
       </Link>
       {socialLinks.length > 0 && (
@@ -71,7 +126,7 @@ export default async function Footer() {
 
   const contact = (
     <div>
-      <h2 className="text-sm font-bold text-white">تواصل معنا</h2>
+      <h2 className="text-sm font-bold text-white">{t.contact}</h2>
       <div className="mt-5 space-y-3 text-sm">
         {phone && (
           <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-center gap-3 text-white/70 transition hover:text-white">
@@ -99,19 +154,21 @@ export default async function Footer() {
         )}
       </div>
       <a
-        href={whatsappLink('مرحباً، أرغب في التواصل مع أكوا فيجن')}
+        href={whatsappLink(t.whatsappMessage)}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-xs font-bold text-navy-950 transition hover:bg-primary-400"
       >
         <WhatsAppIcon className="h-4 w-4" />
-        واتساب الآن
+        {t.whatsapp}
       </a>
     </div>
   );
 
+  const dbColumns = columns.filter((col) => col.col_type !== 'about' && col.col_type !== 'contact');
+
   return (
-    <footer dir="rtl" className="relative overflow-hidden bg-navy-950 text-white">
+    <footer dir={isEn ? 'ltr' : 'rtl'} className="relative overflow-hidden bg-navy-950 text-white">
       <div className="absolute inset-x-0 top-0 h-24 text-primary-500/10" aria-hidden="true">
         <svg viewBox="0 0 1440 100" preserveAspectRatio="none" className="h-full w-full">
           <path d="M0 58c178-65 318-65 498 0s320 65 500 0 266-42 442-16v58H0Z" fill="currentColor" />
@@ -122,48 +179,49 @@ export default async function Footer() {
         <div className="grid gap-10 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-4">
           {brand}
 
-          {columns.filter((col) => col.col_type !== 'about' && col.col_type !== 'contact').length > 0 ? (
-            columns
-              .filter((col) => col.col_type !== 'about' && col.col_type !== 'contact')
-              .map((col) => {
-                const colLinks = (col.footer_links ?? []).slice(0, 12);
-                return (
-                  <div key={col.id}>
-                    <h2 className="text-sm font-bold text-white">{col.title}</h2>
-                    {colLinks.length > 0 ? (
-                      <ul className="mt-5 space-y-2.5">
-                        {colLinks.map((link: any) => (
-                          <li key={link.id}>
-                            <Link href={link.url} className="group inline-flex items-center gap-2 text-sm text-white/65 transition hover:text-white">
-                              <span className="h-1 w-1 rounded-full bg-primary-500/60 transition group-hover:bg-primary-400" />
-                              {link.label}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-5 text-xs text-white/55">لا توجد روابط</p>
-                    )}
-                  </div>
-                );
-              })
+          {!isEn && dbColumns.length > 0 ? (
+            dbColumns.map((col) => {
+              const colLinks = (col.footer_links ?? []).slice(0, 12);
+              return (
+                <div key={col.id}>
+                  <h2 className="text-sm font-bold text-white">{col.title}</h2>
+                  {colLinks.length > 0 ? (
+                    <ul className="mt-5 space-y-2.5">
+                      {colLinks.map((link: any) => (
+                        <li key={link.id}>
+                          <Link href={link.url} className="group inline-flex items-center gap-2 text-sm text-white/65 transition hover:text-white">
+                            <span className="h-1 w-1 rounded-full bg-primary-500/60 transition group-hover:bg-primary-400" />
+                            {link.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-5 text-xs text-white/55">{t.noLinks}</p>
+                  )}
+                </div>
+              );
+            })
           ) : (
             <>
               <div>
-                <h2 className="text-sm font-bold text-white">روابط سريعة</h2>
+                <h2 className="text-sm font-bold text-white">{t.quickLinks}</h2>
                 <ul className="mt-5 space-y-2.5">
-                  {[
-                    { href: '/about', label: 'من نحن' },
-                    { href: '/services', label: 'الخدمات' },
-                    { href: '/projects', label: 'المشاريع' },
-                    { href: '/products', label: 'المتجر' },
-                    { href: '/design', label: 'استوديو التصميم' },
-                    { href: '/quote', label: 'الحاسبة التفصيلية' },
-                    { href: '/blog', label: 'المدونة' },
-                    { href: '/faq', label: 'الأسئلة الشائعة' },
-                  ].map((link) => (
+                  {(isEn
+                    ? EN_QUICK_LINKS
+                    : [
+                        { href: '/about', label: 'من نحن' },
+                        { href: '/services', label: 'الخدمات' },
+                        { href: '/projects', label: 'المشاريع' },
+                        { href: '/products', label: 'المتجر' },
+                        { href: '/design', label: 'استوديو التصميم' },
+                        { href: '/quote', label: 'الحاسبة التفصيلية' },
+                        { href: '/blog', label: 'المدونة' },
+                        { href: '/faq', label: 'الأسئلة الشائعة' },
+                      ]
+                  ).map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="group inline-flex items-center gap-2 text-sm text-white/65 transition hover:text-white">
+                      <Link href={lp(link.href)} className="group inline-flex items-center gap-2 text-sm text-white/65 transition hover:text-white">
                         <span className="h-1 w-1 rounded-full bg-primary-500/60 transition group-hover:bg-primary-400" />
                         {link.label}
                       </Link>
@@ -172,9 +230,12 @@ export default async function Footer() {
                 </ul>
               </div>
               <div>
-                <h2 className="text-sm font-bold text-white">خدماتنا</h2>
+                <h2 className="text-sm font-bold text-white">{t.services}</h2>
                 <ul className="mt-5 space-y-2.5 text-sm text-white/65">
-                  {['إنشاء حمامات السباحة', 'صيانة حمامات السباحة', 'شبكات المياه', 'فلترة المياه', 'الإضاءة المائية'].map((item) => (
+                  {(isEn
+                    ? EN_SERVICES
+                    : ['إنشاء حمامات السباحة', 'صيانة حمامات السباحة', 'شبكات المياه', 'فلترة المياه', 'الإضاءة المائية']
+                  ).map((item) => (
                     <li key={item} className="flex items-center gap-2">
                       <span className="h-1 w-1 rounded-full bg-primary-500/60" />
                       {item}
@@ -188,13 +249,13 @@ export default async function Footer() {
           {contact}
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-4 py-6 text-center sm:flex-row sm:text-right">
+        <div className="flex flex-col items-center justify-between gap-4 py-6 text-center sm:flex-row sm:text-start">
           <p className="text-xs text-white/60">{copyright}</p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-white/60">
-            <Link href="/search" className="transition hover:text-white">البحث</Link>
-            <Link href="/track" className="transition hover:text-white">تتبع طلبي</Link>
-            <Link href="/privacy" className="transition hover:text-white">سياسة الخصوصية</Link>
-            <Link href="/terms" className="transition hover:text-white">شروط الاستخدام</Link>
+            <Link href={lp('/search')} className="transition hover:text-white">{t.search}</Link>
+            <Link href={lp('/track')} className="transition hover:text-white">{t.track}</Link>
+            <Link href={lp('/privacy')} className="transition hover:text-white">{t.privacy}</Link>
+            <Link href={lp('/terms')} className="transition hover:text-white">{t.terms}</Link>
             <Link href="/sitemap.xml" className="transition hover:text-white">Sitemap</Link>
           </div>
         </div>
