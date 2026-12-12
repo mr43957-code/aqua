@@ -65,18 +65,15 @@ export default function EnglishDesignPage() {
                   <PencilRuler className="h-5 w-5" />
                   <span className="text-xs font-bold uppercase tracking-wide">Full engineering studio</span>
                 </div>
-                <h2 className="display-md mt-4 text-navy-900">Need the complete calculator?</h2>
+                <h2 className="display-md mt-4 text-navy-900">Want an engineering-led design?</h2>
                 <p className="mt-3 text-sm leading-8 text-muted">
-                  The full interactive design studio is currently available in Arabic, with detailed hydraulic, equipment,
-                  chemistry, civil take-off and BOQ outputs. Our team can also prepare the engineering report for you.
+                  Our team runs a complete engineering studio with detailed hydraulic, equipment, chemistry, civil take-off
+                  and BOQ outputs, and prepares a reviewable engineering report for your project.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link href="/en/quote" className="btn btn-primary">
                   Request a design quote <ArrowUpRight className="h-4 w-4" />
-                </Link>
-                <Link href="/design" hrefLang="ar" className="btn btn-outline">
-                  Open Arabic studio
                 </Link>
               </div>
             </div>

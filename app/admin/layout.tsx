@@ -19,13 +19,15 @@ export default async function AdminRootLayout({ children }: { children: React.Re
 
   // التحقق من ملف الأدمن النشط — وجود مستخدم مسجّل وحده لا يكفي
   let isActiveAdmin = false;
+  let role: string | null = null;
   if (user) {
     const { data: profile } = await supabase
       .from('admin_profiles')
-      .select('is_active')
+      .select('is_active, role')
       .eq('id', user.id)
       .maybeSingle();
     isActiveAdmin = Boolean(profile?.is_active);
+    role = profile?.role ?? null;
   }
 
   // حماية إضافية فوق الـ middleware
@@ -61,7 +63,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
 
   return (
     <div dir="rtl" className="min-h-screen flex bg-gray-50">
-      <Sidebar siteSettings={siteSettings} chatBadges={chatBadges} />
+      <Sidebar siteSettings={siteSettings} chatBadges={chatBadges} role={role} />
       <div className="flex-1 flex flex-col min-w-0">{children}</div>
       <Toaster richColors position="top-center" />
     </div>

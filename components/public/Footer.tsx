@@ -12,7 +12,6 @@ const EN_QUICK_LINKS = [
   { href: '/services', label: 'Services' },
   { href: '/projects', label: 'Projects' },
   { href: '/products', label: 'Shop' },
-  { href: '/design', label: 'Design Studio' },
   { href: '/quote', label: 'Get a Quote' },
   { href: '/blog', label: 'Blog' },
   { href: '/faq', label: 'FAQ' },
@@ -167,6 +166,13 @@ export default async function Footer({ locale = 'ar' }: { locale?: Locale }) {
 
   const dbColumns = columns.filter((col) => col.col_type !== 'about' && col.col_type !== 'contact');
 
+  // استوديو التصميم أصبح داخل لوحة التحكم — إخفاء أي رابط قديم له حتى لو بقي في قاعدة البيانات
+  const isDesignStudioLink = (url?: string | null) => {
+    if (!url) return false;
+    const path = url.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0].replace(/\/+$/, '');
+    return path === '/design' || path.startsWith('/design/');
+  };
+
   return (
     <footer dir={isEn ? 'ltr' : 'rtl'} className="relative overflow-hidden bg-navy-950 text-white">
       <div className="absolute inset-x-0 top-0 h-24 text-primary-500/10" aria-hidden="true">
@@ -181,7 +187,9 @@ export default async function Footer({ locale = 'ar' }: { locale?: Locale }) {
 
           {!isEn && dbColumns.length > 0 ? (
             dbColumns.map((col) => {
-              const colLinks = (col.footer_links ?? []).slice(0, 12);
+              const colLinks = (col.footer_links ?? [])
+                .filter((link: any) => !isDesignStudioLink(link.url))
+                .slice(0, 12);
               return (
                 <div key={col.id}>
                   <h2 className="text-sm font-bold text-white">{col.title}</h2>
@@ -214,7 +222,6 @@ export default async function Footer({ locale = 'ar' }: { locale?: Locale }) {
                         { href: '/services', label: 'الخدمات' },
                         { href: '/projects', label: 'المشاريع' },
                         { href: '/products', label: 'المتجر' },
-                        { href: '/design', label: 'استوديو التصميم' },
                         { href: '/quote', label: 'الحاسبة التفصيلية' },
                         { href: '/blog', label: 'المدونة' },
                         { href: '/faq', label: 'الأسئلة الشائعة' },

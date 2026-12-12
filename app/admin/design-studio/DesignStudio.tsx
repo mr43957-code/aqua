@@ -1,6 +1,6 @@
 'use client';
 
-// app/design/DesignStudio.tsx
+// app/admin/design-studio/DesignStudio.tsx
 // واجهة استوديو التصميم الهندسي. كل المعادلات موجودة في lib/engineering وليس هنا.
 // الواجهة تجمع المدخلات، تستدعي calculateProject، وتعرض النتائج/التحقق/التقرير.
 
@@ -683,7 +683,7 @@ export default function DesignStudio({ quotePricing }: { quotePricing: QuotePric
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
         {/* شريط المراحل */}
-        <aside className="lg:sticky lg:top-4 lg:self-start">
+        <aside className="lg:sticky lg:top-20 lg:self-start">
           <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
             <ol className="grid grid-cols-2 gap-1 lg:grid-cols-1">
               {STAGES.map((s, i) => {

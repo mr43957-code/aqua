@@ -84,6 +84,19 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
   const solid = !isHome || scrolled || mobileOpen || searchOpen;
   const displayPhone = phone || PHONE_DISPLAY;
 
+  // تنقل الديسكتوب مختصر: الرئيسية والاستوديو وعرض السعر لها أزرار مخصّصة،
+  // والقائمة الكاملة تبقى متاحة على الموبايل.
+  const normalizeHref = (href: string) => {
+    let path = href.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0];
+    if (locale === 'en' && path === '/en') path = '/';
+    else if (locale === 'en' && path.startsWith('/en/')) path = path.slice(3);
+    return path.replace(/\/+$/, '') || '/';
+  };
+  const desktopHidden = new Set(['/', '/design', '/quote']);
+  const desktopLinks = links
+    .filter((link) => !desktopHidden.has(normalizeHref(link.href)))
+    .slice(0, 6);
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -189,7 +202,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label={c.mainNav}>
-          {links.slice(0, 8).map((l) => {
+          {desktopLinks.map((l) => {
             const active = pathname === l.href || (l.href !== '/' && pathname.startsWith(`${l.href}/`));
             return (
               <Link
@@ -213,18 +226,10 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <Link href={lp('/#quote')} className="btn btn-primary !hidden !min-h-10 !px-4 !text-xs md:!inline-flex">
+          <Link href={lp('/quote')} className="btn btn-primary !hidden !min-h-10 !px-4 !text-xs md:!inline-flex">
             {c.quote}
             <ArrowUpLeft className="h-3.5 w-3.5" />
           </Link>
-
-          <a
-            href={`tel:${displayPhone.replace(/\s/g, '')}`}
-            className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/[0.12] hover:text-white xl:flex"
-          >
-            <Phone className="h-3.5 w-3.5 text-primary-300" />
-            <span dir="ltr">{displayPhone}</span>
-          </a>
 
           <LanguageSwitcher locale={locale} />
 
@@ -346,7 +351,7 @@ export default function HeaderClient({ links, siteName, logoUrl, phone, announce
           </nav>
 
           <div className="shell grid gap-2 border-t border-white/10 py-4 sm:grid-cols-2">
-            <Link href={lp('/#quote')} onClick={() => setMobileOpen(false)} className="btn btn-primary w-full">
+            <Link href={lp('/quote')} onClick={() => setMobileOpen(false)} className="btn btn-primary w-full">
               {c.quote}
               <ArrowUpLeft className="h-4 w-4" />
             </Link>

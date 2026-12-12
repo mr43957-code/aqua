@@ -14,7 +14,6 @@ const STATIC_PAGES: Array<{ path: string; priority: number; changeFrequency: 'we
   { path: '/blog', priority: 0.7, changeFrequency: 'weekly' },
   { path: '/contact', priority: 0.5, changeFrequency: 'yearly' },
   { path: '/faq', priority: 0.5, changeFrequency: 'monthly' },
-  { path: '/design', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/quote', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'yearly' },
   { path: '/terms', priority: 0.2, changeFrequency: 'yearly' },

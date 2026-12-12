@@ -947,8 +947,8 @@ export default function PoolWizard({ pricing }: { pricing: QuotePricing }) {
                       <ArrowRight className="h-3.5 w-3.5" />
                       تعديل الإجابات
                     </button>
-                    <a href="/design" className="rounded-lg px-2 py-1 font-semibold text-navy-900/60 transition hover:bg-water hover:text-navy-900">
-                      تصميم هندسي أعمق ←
+                    <a href="/quote" className="rounded-lg px-2 py-1 font-semibold text-navy-900/60 transition hover:bg-water hover:text-navy-900">
+                      اطلب تصميمًا هندسيًا أعمق ←
                     </a>
                   </div>
                 </div>

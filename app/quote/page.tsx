@@ -34,14 +34,14 @@ export default async function QuotePage() {
   return (
     <PublicLayout>
       <Breadcrumbs crumbs={[{ label: 'طلب عرض سعر' }]} />
-      <PageHero title="الحاسبة التفصيلية وعرض السعر" subtitle="احسب المقاسات والبنود التقديرية بدقة، ثم أرسل طلبك أو انتقل إلى استوديو التصميم الهندسي" pageKey="quote" />
+      <PageHero title="الحاسبة التفصيلية وعرض السعر" subtitle="احسب المقاسات والبنود التقديرية بدقة، ثم أرسل طلبك وسيتولى فريقنا التصميم الهندسي التفصيلي" pageKey="quote" />
 
       <div className="max-w-5xl mx-auto px-4 pt-6">
         <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-primary-100 bg-primary-50/70 p-5 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-base font-bold text-navy-900">هل تريد بداية أسرع؟</h2>
             <p className="mt-1 max-w-xl text-sm text-muted">
-              المساعد الذكي في الرئيسية يبني تصورًا مبدئيًا في دقائق، بينما استوديو التصميم الهندسي يحسب الهيدروليك والمواسير وTDH والمضخات والفلاتر والكيمياء والتسخين والحصر المدني وBOQ مع تقرير قابل للمراجعة.
+              المساعد الذكي في الرئيسية يبني تصورًا مبدئيًا في دقائق، ثم يكمل فريقنا التصميم الهندسي التفصيلي: الهيدروليك والمواسير وTDH والمضخات والفلاتر والكيمياء والتسخين والحصر المدني وBOQ مع تقرير قابل للمراجعة.
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
@@ -50,12 +50,6 @@ export default async function QuotePage() {
               className="rounded-xl bg-primary-600 px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-primary-700"
             >
               المساعد الذكي
-            </Link>
-            <Link
-              href="/design"
-              className="rounded-xl border border-primary-600 px-4 py-2.5 text-center text-sm font-bold text-primary-700 transition hover:bg-primary-50"
-            >
-              استوديو التصميم
             </Link>
           </div>
         </div>

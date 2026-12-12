@@ -10,7 +10,6 @@ const EN_LINKS = [
   { href: '/services', label: 'Services' },
   { href: '/projects', label: 'Projects' },
   { href: '/products', label: 'Shop' },
-  { href: '/design', label: 'Design Studio' },
   { href: '/quote', label: 'Get a Quote' },
   { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact' },
@@ -47,14 +46,18 @@ export default async function Header({ locale = 'ar' }: { locale?: Locale }) {
           { href: '/contact', label: 'اتصل بنا' },
         ];
 
+    // استوديو التصميم أصبح داخل لوحة التحكم للمشرفين فقط — لا يُعرض في التنقل العام
+    const isDesignLink = (href: string) => {
+      const path = href.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0].replace(/\/+$/, '');
+      return path === '/design' || path.startsWith('/design/');
+    };
+    const publicLinks = baseLinks.filter((link) => !isDesignLink(link.href));
+
     // مسارات لا يجوز أن تختفي من التنقل حتى لو لم تُضف إلى قائمة لوحة التحكم
-    const requiredLinks = [
-      { href: '/design', label: 'استوديو التصميم' },
-      { href: '/quote', label: 'الحاسبة التفصيلية' },
-    ];
+    const requiredLinks = [{ href: '/quote', label: 'الحاسبة التفصيلية' }];
     links = [
-      ...baseLinks,
-      ...requiredLinks.filter((required) => !baseLinks.some((link) => link.href === required.href)),
+      ...publicLinks,
+      ...requiredLinks.filter((required) => !publicLinks.some((link) => link.href === required.href)),
     ];
   }
 

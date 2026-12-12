@@ -1,29 +1,6 @@
-// app/design/page.tsx
-import PublicLayout from '@/components/public/PublicLayout';
-import Breadcrumbs from '@/components/public/Breadcrumbs';
-import { getPublicQuotePricing } from '@/lib/actions/public-data';
-import { DEFAULT_QUOTE_PRICING } from '@/lib/quote/pricing';
-import type { QuotePricing } from '@/lib/quote/types';
-import DesignStudio from './DesignStudio';
-import { pageMetadata } from '@/lib/seo';
+// app/design/page.tsx — انتقل استوديو التصميم إلى لوحة التحكم
+import { redirect } from 'next/navigation';
 
-export const metadata = pageMetadata({
-  title: 'استوديو التصميم الهندسي للمسابح',
-  description:
-    'أداة هندسية متكاملة لتصميم حمامات السباحة: هندسة وحجوم، هيدروليك ومواسير وTDH، مضخات وفلاتر، كيمياء، تسخين، كهرباء، حصر مدني، BOQ وتقرير هندسي قابل للمراجعة.',
-  path: '/design',
-});
-
-export default async function DesignPage() {
-  let pricing: QuotePricing = DEFAULT_QUOTE_PRICING;
-  try {
-    pricing = await getPublicQuotePricing();
-  } catch {}
-
-  return (
-    <PublicLayout>
-      <Breadcrumbs crumbs={[{ label: 'استوديو التصميم الهندسي' }]} />
-      <DesignStudio quotePricing={pricing} />
-    </PublicLayout>
-  );
+export default function DesignPage() {
+  redirect('/admin/design-studio');
 }

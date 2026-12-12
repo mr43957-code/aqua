@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Settings, Package,
   FolderOpen, FileText, ShoppingCart, MessageSquare, FileQuestion,
   Users, Activity, Bell, Globe, ChevronDown, ChevronRight,
-  Menu, X, Wrench, BarChart3, Star, MessageCircle, MessagesSquare, Calculator
+  Menu, X, Wrench, BarChart3, Star, MessageCircle, MessagesSquare, Calculator, PencilRuler
 } from 'lucide-react';
 
 interface NavItem {
@@ -23,6 +23,8 @@ interface NavItem {
   badgeKey?: 'live' | 'team';
   /** مسارات إضافية تُبقي العنصر مظللاً (مسارات الأقسام القديمة) */
   matchPaths?: string[];
+  /** عناصر تظهر لحسابات super_admin وadmin فقط */
+  adminOnly?: boolean;
   children?: NavItem[];
 }
 
@@ -71,6 +73,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { href: '/admin/orders', label: 'الطلبات', icon: ShoppingCart },
       { href: '/admin/quotes', label: 'طلبات عروض السعر', icon: FileQuestion },
       { href: '/admin/quote-pricing', label: 'أسعار الحاسبة', icon: Calculator },
+      { href: '/admin/design-studio', label: 'استوديو التصميم', icon: PencilRuler, adminOnly: true },
       { href: '/admin/contacts', label: 'رسائل التواصل', icon: MessageSquare },
     ],
   },
@@ -93,12 +96,15 @@ const navGroups: { title: string; items: NavItem[] }[] = [
 export default function Sidebar({
   siteSettings,
   chatBadges,
+  role,
 }: {
   siteSettings?: { site_name?: string | null; site_logo_url?: string | null };
   notifications?: number;
   chatBadges?: { live?: number; team?: number };
+  role?: string | null;
 }) {
   const pathname = usePathname();
+  const isAdmin = role === 'super_admin' || role === 'admin';
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -173,38 +179,40 @@ export default function Sidebar({
               </p>
             )}
             <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const badgeValue =
-                  item.badgeKey === 'live'
-                    ? liveBadge
-                    : item.badgeKey === 'team'
-                      ? teamBadge
-                      : item.badge ?? 0;
+              {group.items
+                .filter((item) => !item.adminOnly || isAdmin)
+                .map((item) => {
+                  const badgeValue =
+                    item.badgeKey === 'live'
+                      ? liveBadge
+                      : item.badgeKey === 'team'
+                        ? teamBadge
+                        : item.badge ?? 0;
 
-                return (
-                  <Link
-                    key={item.href ?? item.label}
-                    href={item.href ?? '#'}
-                    onClick={() => setMobileOpen(false)}
-                    className={clsx(
-                      'flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-sm',
-                      isActive(item)
-                        ? 'bg-white text-primary-800 font-semibold shadow-md'
-                        : 'text-primary-200 hover:bg-white/10 hover:text-white',
-                      collapsed && 'justify-center'
-                    )}
-                    title={collapsed ? item.label : undefined}
-                  >
-                    <item.icon className="w-5 h-5 flex-shrink-0" />
-                    {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                    {!collapsed && badgeValue > 0 ? (
-                      <span className="bg-red-500 text-white text-xs rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center">
-                        {badgeValue > 99 ? '99+' : badgeValue}
-                      </span>
-                    ) : null}
-                  </Link>
-                );
-              })}
+                  return (
+                    <Link
+                      key={item.href ?? item.label}
+                      href={item.href ?? '#'}
+                      onClick={() => setMobileOpen(false)}
+                      className={clsx(
+                        'flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-sm',
+                        isActive(item)
+                          ? 'bg-white text-primary-800 font-semibold shadow-md'
+                          : 'text-primary-200 hover:bg-white/10 hover:text-white',
+                        collapsed && 'justify-center'
+                      )}
+                      title={collapsed ? item.label : undefined}
+                    >
+                      <item.icon className="w-5 h-5 flex-shrink-0" />
+                      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                      {!collapsed && badgeValue > 0 ? (
+                        <span className="bg-red-500 text-white text-xs rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center">
+                          {badgeValue > 99 ? '99+' : badgeValue}
+                        </span>
+                      ) : null}
+                    </Link>
+                  );
+                })}
             </div>
           </div>
         ))}
