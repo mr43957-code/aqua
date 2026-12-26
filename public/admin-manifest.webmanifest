@@ -1,0 +1,19 @@
+﻿{
+  "id": "/admin/",
+  "name": "Aqua Vision Admin",
+  "short_name": "Aqua Admin",
+  "description": "نظام إدارة شركة أكوا فيجن المتصل بالموقع والخدمات",
+  "start_url": "/admin/dashboard?source=pwa",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#06283D",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

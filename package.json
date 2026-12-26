@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --experimental-strip-types --experimental-detect-module --test \"tests/*.test.mjs\"",
-    "type-check": "next typegen && tsc --noEmit"
+    "type-check": "next typegen && tsc --noEmit",
+    "team:run": "node scripts/run-team.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -26,6 +27,7 @@
     "resend": "3.4.0",
     "sharp": "^0.35.6",
     "sonner": "^2.0.8",
+    "three": "^0.188.0",
     "zod": "3.23.8",
     "zustand": "5.1.0"
   },

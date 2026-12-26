@@ -1,8 +1,9 @@
-// components/admin/TopBar.tsx
+﻿// components/admin/TopBar.tsx
 import { createClient } from '@/lib/supabase/server';
 import { logoutAction } from '@/app/admin/login/actions';
 import Link from 'next/link';
 import { Bell, ExternalLink, LogOut } from 'lucide-react';
+import InstallAppButton from '@/components/admin/InstallAppButton';
 
 export default async function TopBar({ title }: { title?: string }) {
   const supabase = await createClient();
@@ -19,11 +20,12 @@ export default async function TopBar({ title }: { title?: string }) {
       {!title && <div className="flex-1" />}
 
       <div className="flex items-center gap-3">
+        <InstallAppButton />
         <Link
           href="/"
           target="_blank"
           className="text-gray-400 hover:text-primary-600 p-2 rounded-xl hover:bg-primary-50 transition"
-          title="معاينة الموقع"
+          title="عرض الموقع"
         >
           <ExternalLink className="w-5 h-5" />
         </Link>

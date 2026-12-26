@@ -4,3 +4,15 @@ node_modules/
 .env*.local
 .DS_Store
 *.tsbuildinfo
+.taste-skill-kit/
+.team-tools/
+.opencode/
+.agents/
+.claude/
+.codex/
+.dsh/
+.impeccable/
+
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json

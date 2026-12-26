@@ -1,4 +1,5 @@
-// app/admin/layout.tsx
+﻿// app/admin/layout.tsx
+import type { Metadata, Viewport } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -6,6 +7,23 @@ import Sidebar from '@/components/admin/Sidebar';
 import { Toaster } from 'sonner';
 import { getLiveChatUnreadCount } from '@/lib/actions/chat';
 import { getInternalUnreadTotal } from '@/lib/actions/internal-chat';
+
+export const metadata: Metadata = {
+  manifest: '/admin-manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'Aqua Admin',
+    statusBarStyle: 'default',
+  },
+  title: {
+    default: 'لوحة التحكم',
+    template: '%s | Aqua Admin',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#06283D',
+};
 
 export default async function AdminRootLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -17,7 +35,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
   const isLoginPage = pathname === '/admin/login';
   const hasPathname = pathname.length > 0;
 
-  // التحقق من ملف الأدمن النشط — وجود مستخدم مسجّل وحده لا يكفي
+  // تأكيد أن المستخدم ليس محظوراً حتى لو مر من middleware
   let isActiveAdmin = false;
   let role: string | null = null;
   if (user) {
@@ -30,12 +48,12 @@ export default async function AdminRootLayout({ children }: { children: React.Re
     role = profile?.role ?? null;
   }
 
-  // حماية إضافية فوق الـ middleware
+  // حماية فعلية على مستوى السيرفر
   if (hasPathname && !isLoginPage && !isActiveAdmin) {
     redirect(user ? '/admin/login?error=unauthorized' : '/admin/login');
   }
 
-  // صفحة الدخول (أو حساب غير مخوّل) تُعرض بدون هيكل لوحة التحكم
+  // صفحة الدخول (أو مستخدم غير مخوّل) تعرض المحتوى بدون شريط جانبي
   if (!isActiveAdmin || !user) {
     return (
       <div dir="rtl">
