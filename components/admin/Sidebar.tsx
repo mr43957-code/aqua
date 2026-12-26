@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Settings, Package,
   FolderOpen, FileText, ShoppingCart, MessageSquare, FileQuestion,
   Users, Activity, Bell, Globe, ChevronDown, ChevronRight,
-  Menu, X, Wrench, BarChart3, Star, MessageCircle, MessagesSquare, Calculator, PencilRuler, Bot
+  Menu, X, Wrench, BarChart3, Star, MessageCircle, MessagesSquare, Calculator, PencilRuler, Bot, Share2
 } from 'lucide-react';
 
 interface NavItem {
@@ -95,6 +95,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
     title: 'الفريق الذكي',
     items: [
       { href: '/admin/team', label: 'الموظفون العشرة', icon: Bot },
+      { href: '/admin/team/content', label: 'محتوى السوشيال والتيك توك', icon: Share2 },
     ],
   },
 ];

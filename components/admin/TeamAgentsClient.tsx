@@ -3,7 +3,8 @@
 
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { Play, RefreshCw, Power, Clock, CheckCircle2, AlertTriangle, XCircle, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
+import { Play, RefreshCw, Power, Clock, CheckCircle2, AlertTriangle, XCircle, ExternalLink, MessagesSquare, Share2 } from 'lucide-react';
 import { runAgentAction, runTaskAction, runAllTeamAction, toggleAgentAction, toggleTaskAction } from '@/app/admin/team/actions';
 import { formatDate } from '@/lib/utils/helpers';
 
@@ -74,15 +75,31 @@ export default function TeamAgentsClient({ agents, tasks, runs }: { agents: Agen
           <h2 className="text-xl font-bold">فريق العمل الذكي</h2>
           <p className="text-sm text-primary-100 mt-1">10 موظفين متصلين بنفس الموقع وقاعدة البيانات والخدمات — ينفّذون مهامًا فعلية ويصدرون تقارير وتنبيهات.</p>
         </div>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => execute('all', runAllTeamAction, 'تم تشغيل الفريق بالكامل')}
-          className="inline-flex items-center gap-2 bg-white text-primary-800 font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-primary-50 transition disabled:opacity-60"
-        >
-          <RefreshCw className={`w-4 h-4 ${pending && busyKey === 'all' ? 'animate-spin' : ''}`} />
-          تشغيل الكل الآن
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/team-chat"
+            className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition"
+          >
+            <MessagesSquare className="w-4 h-4" />
+            شات الفريق
+          </Link>
+          <Link
+            href="/admin/team/content"
+            className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition"
+          >
+            <Share2 className="w-4 h-4" />
+            محتوى السوشيال والتيك توك
+          </Link>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => execute('all', runAllTeamAction, 'تم تشغيل الفريق بالكامل')}
+            className="inline-flex items-center gap-2 bg-white text-primary-800 font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-primary-50 transition disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 ${pending && busyKey === 'all' ? 'animate-spin' : ''}`} />
+            تشغيل الكل الآن
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

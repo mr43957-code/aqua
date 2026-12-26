@@ -10,6 +10,10 @@ import {
   buildMetaTitle,
   type Row as FixRow,
 } from '@/lib/team/autofix';
+import { agentSignIn } from '@/lib/team/auth';
+import { postAgentDialogue, postAgentMessage } from '@/lib/team/chat';
+import { generateContentPack, reviewContentPack } from '@/lib/team/content';
+import { agentMention } from '@/lib/team/identity';
 import {
   postAutomationWebhook,
   runAgentReach,
@@ -97,6 +101,11 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     const channels = reach.ok && reach.json && typeof reach.json === 'object'
       ? (reach.json as { result?: { channels?: unknown[] } }).result?.channels ?? []
       : [];
+    await postAgentMessage(
+      admin,
+      'researcher',
+      `تقرير أداء المحتوى: ${summary}. الأعلى مشاهدة: ${top[0]?.name || '—'} (${top[0]?.views || 0}). ${agentMention('marketing')} يمكن استثمار الأكثر قراءة في منشورات السوشيال، و${agentMention('designer')} تراجع العناصر التي بلا مشاهدات.`
+    );
     return {
       status: findings > 0 ? 'warning' : 'success',
       summary,
@@ -154,6 +163,11 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     if (findings > 0) {
       await notify('تقرير المصمم: صور ناقصة', missing.slice(0, 5).join('، '), '/admin/media');
     }
+    await postAgentMessage(
+      admin,
+      'designer',
+      `مراجعة الأصول البصرية: ${summary}${findings ? ` — أحتاج صورًا فعلية لـ ${missing.slice(0, 3).join('، ')}` : ''}. ${agentMention('office3d')} يراجع النصوص البديلة للمكتبة، و${agentMention('tech_lead')} يراجع جودة الصفحات.`
+    );
     return {
       status: findings > 0 ? 'warning' : 'success',
       summary,
@@ -224,6 +238,18 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     }
     const scan = await runImpeccableDetect(['app/admin/team', 'components/admin/TeamAgentsClient.tsx']);
     const scanHeadline = (scan.stderr || scan.stdout).split('\n').find((l) => l.includes('files scanned')) || '';
+    let contentReview: { checked: number; issues: string[] } = { checked: 0, issues: [] };
+    try {
+      const rawPack = settings.team_social_content;
+      if (rawPack) contentReview = reviewContentPack(JSON.parse(rawPack));
+    } catch {
+      contentReview = { checked: 0, issues: ['تعذّر قراءة حزمة المحتوى'] };
+    }
+    await postAgentMessage(
+      admin,
+      'tech_lead',
+      `مراجعة الجودة: ${summary}. ${contentReview.checked ? `راجعت ${contentReview.checked} عنصرًا من حزمة السوشيال/تيك توك؛ ${contentReview.issues.length} ملاحظة.` : 'حزمة السوشيال قيد الإعداد.'} ${agentMention('marketing')} تفضّل بإكمال أي ملاحظة قبل النشر، و${agentMention('secretary')} ترفع الملخص للمدير.`
+    );
     return {
       status: duplicates.length > 0 ? 'error' : findings > 0 ? 'warning' : 'success',
       summary,
@@ -233,6 +259,7 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
         autoFixedMeta: autoFixed,
         stillMissingMeta: stillMissing,
         total: rows.length,
+        contentReview,
         impeccable: { available: scan.available, ok: scan.ok, headline: scanHeadline },
       },
     };
@@ -288,11 +315,24 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     if (missingSettings.length > 0) {
       await notify('تقرير التسويق: إعدادات ناقصة', `الحقول الناقصة: ${missingSettings.join('، ')}`, '/admin/settings');
     }
+    const pack = await generateContentPack(admin);
+    await postAgentMessage(
+      admin,
+      'marketing',
+      `جهّزت حزمة محتوى: ${pack.posts.length} منشورًا للسوشيال (إنستغرام/فيسبوك/إكس) + ${pack.tiktok.length} سيناريو تيك توك (30 ثانية) + ${pack.drafts.length} مسودة مقال من الخدمات الحقيقية. ${agentMention('tech_lead')} يراجع الحزمة قبل أي نشر، و${agentMention('researcher')} يرتّب الأولويات حسب المشاهدات.`
+    );
     return {
       status: findings > 0 ? 'warning' : 'success',
-      summary,
+      summary: `${summary} | حزمة محتوى: ${pack.posts.length} منشورًا، ${pack.tiktok.length} سيناريو تيك توك، ${pack.drafts.length} مسودة مقال.`,
       findings,
-      details: { autoFixedSeo: autoFixed, missingSettings, missingSocial },
+      details: {
+        autoFixedSeo: autoFixed,
+        missingSettings,
+        missingSocial,
+        socialPosts: pack.posts.length,
+        tiktokScripts: pack.tiktok.length,
+        articleDrafts: pack.drafts,
+      },
     };
   },
 
@@ -330,6 +370,11 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     if (critical.length > 0) {
       await notify('تقرير التشغيل: إعدادات حرجة', critical.map((c) => c.hint).join('، '), '/admin/settings');
     }
+    await postAgentMessage(
+      admin,
+      'operations',
+      `فحص التشغيل: ${summary}. الأدوات المحلية: Agent-Reach=${tools.agentReach ? 'يعمل' : 'غائب'}، Impeccable=${tools.impeccable ? 'يعمل' : 'غائب'}، MemPalace=${tools.mempalace ? 'يعمل' : 'غائب'}. ${agentMention('tech_lead')} للتنسيق عند ربط n8n.`
+    );
     return { status: critical.length > 0 ? 'error' : findings > 0 ? 'warning' : 'success', summary, findings, details: { checks } };
   },
 
@@ -348,7 +393,17 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     const quoteRows = (quotes.data ?? []) as Row[];
     const pendingQuotes = quoteRows.filter((r) => text(r, 'status') === 'pending').length;
     const summary = `إجمالي الطلبات غير الملغاة ${totalRevenue.toFixed(2)} ج.م عبر ${orderRows.length} طلبًا؛ ${newOrders} طلب جديد و${pendingQuotes} عرض سعر معلق.`;
-    return { status: 'success', summary, findings: pendingQuotes, details: { totalRevenue, ordersCount: orderRows.length, newOrders, quotesCount: quoteRows.length, pendingQuotes } };
+    await postAgentMessage(
+      admin,
+      'accountant',
+      `الملخص المالي: ${summary}. ${agentMention('secretary')} تتابع الطلبات الجديدة وعروض الأسعار المعلقة مع العملاء.`
+    );
+    return {
+      status: 'success',
+      summary,
+      findings: pendingQuotes,
+      details: { totalRevenue, ordersCount: orderRows.length, newOrders, quotesCount: quoteRows.length, pendingQuotes },
+    };
   },
 
   // 7) السكرتير
@@ -376,6 +431,11 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
       pendingQuotes,
       summary,
     });
+    await postAgentMessage(
+      admin,
+      'secretary',
+      `فرز الوارد: ${summary}. ${agentMention('accountant')} على اطلاع بالطلبات، و${agentMention('tech_lead')} يراجع جودة الردود قبل إرسالها للعملاء.`
+    );
     return {
       status: findings > 0 ? 'warning' : 'success',
       summary,
@@ -419,6 +479,11 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     const summary = palace.available
       ? `تم أرشفة ${logs.length} سجل نشاط؛ قصر المعرفة المحلي يحتوي ${palace.drawers} درجًا.`
       : `تم أرشفة ${logs.length} سجل نشاط في ملخص المعرفة الدوري.`;
+    await postAgentMessage(
+      admin,
+      'memory',
+      `أرشفة المعرفة: ${summary}. ملخص النشاط محفوظ في إعدادات الموقع ليرجع إليه ${agentMention('researcher')} و${agentMention('marketing')} عند إعداد المحتوى.`
+    );
     return { status: 'success', summary, findings: logs.length, details: { ...digest, mempalace: palace } };
   },
 
@@ -435,7 +500,17 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     if (neverLoggedIn.length > 0) {
       await notify('تقرير الموارد البشرية: حسابات لم تُفعّل', neverLoggedIn.map((r) => text(r, 'full_name')).join('، '), '/admin/users');
     }
-    return { status: findings > 0 ? 'warning' : 'success', summary, findings, details: { active: active.length, admins: admins.length, neverLoggedIn: neverLoggedIn.map((r) => text(r, 'full_name')) } };
+    await postAgentMessage(
+      admin,
+      'hr',
+      `حالة الفريق: ${summary}. ${neverLoggedIn.length ? 'الحسابات التي لم تدخل بعد تحتاج تفعيلًا.' : 'جميع الحسابات سجّلت دخولًا فعليًا.'}`
+    );
+    return {
+      status: findings > 0 ? 'warning' : 'success',
+      summary,
+      findings,
+      details: { active: active.length, admins: admins.length, neverLoggedIn: neverLoggedIn.map((r) => text(r, 'full_name')) },
+    };
   },
 
   // 10) المكتب/3D — يولّد النصوص البديلة للصور من أسماء الملفات والمجلدات
@@ -470,6 +545,11 @@ const HANDLERS: Record<string, () => Promise<TaskOutcome>> = {
     if (remaining > 0) {
       await notify('تقرير المكتب التقني: نصوص بديلة ناقصة', `${remaining} صورة تحتاج نصًا بديلًا لتحسين الوصولية وSEO.`, '/admin/media');
     }
+    await postAgentMessage(
+      admin,
+      'office3d',
+      `مكتبة الأصول: ${summary}. ${agentMention('designer')} يمكنها الآن استخدام الصور المؤرشفة مع النصوص البديلة في صفحات الخدمات والمنتجات.`
+    );
     let threeVersion = '';
     try {
       const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as { dependencies?: Record<string, string> };
@@ -541,7 +621,16 @@ export async function runAgent(agentKey: string): Promise<{ agent: string; resul
   return { agent: agentKey, results };
 }
 
-export async function runAllAgents(force = false): Promise<{ ran: string[]; skipped: string[]; results: Record<string, TaskOutcome> }> {
+export async function runAllAgents(
+  force = false
+): Promise<{
+  ran: string[];
+  skipped: string[];
+  results: Record<string, TaskOutcome>;
+  logins: Record<string, boolean>;
+  loginErrors?: Record<string, string>;
+  chatPosted: number;
+}> {
   const admin = createAdminClient();
   const { data } = await admin.from('team_agents').select('key, is_active, interval_minutes, last_run_at');
   const rows = (data ?? []) as Row[];
@@ -552,6 +641,8 @@ export async function runAllAgents(force = false): Promise<{ ran: string[]; skip
   const ran: string[] = [];
   const skipped: string[] = [];
   const results: Record<string, TaskOutcome> = {};
+  const logins: Record<string, boolean> = {};
+  const loginErrors: Record<string, string> = {};
 
   for (const agent of TEAM_AGENTS) {
     const row = statusMap.get(agent.key);
@@ -567,6 +658,9 @@ export async function runAllAgents(force = false): Promise<{ ran: string[]; skip
       skipped.push(agent.key);
       continue;
     }
+    const login = await agentSignIn(agent.key);
+    logins[agent.key] = login.ok;
+    if (!login.ok && login.reason) loginErrors[agent.key] = login.reason;
     for (const task of agent.tasks) {
       if (taskEnabled.has(task.key) && taskEnabled.get(task.key) === false) continue;
       results[task.key] = await runTask(task.key);
@@ -574,5 +668,28 @@ export async function runAllAgents(force = false): Promise<{ ran: string[]; skip
     ran.push(agent.key);
   }
 
-  return { ran, skipped, results };
+  // حوار ختامي بين الموظفين داخل غرفة الفريق يلخّص نتائج الدورة ويوزّع المتابعة
+  const marketingPack = results['marketing.seo_audit']?.details;
+  const techReview = results['tech_lead.quality_audit']?.details?.contentReview as
+    | { checked: number; issues: string[] }
+    | undefined;
+  const accountantSummary = results['accountant.revenue_summary']?.summary || '';
+  const chatPosted = ran.length
+    ? await postAgentDialogue(admin, [
+        {
+          agentKey: 'marketing',
+          body: `خلاصة دورتنا: ${marketingPack?.socialPosts ?? 0} منشورًا سوشيال + ${marketingPack?.tiktokScripts ?? 0} سيناريو تيك توك + ${((marketingPack?.articleDrafts as unknown[]) ?? []).length} مسودة مقال جاهزة للمراجعة. ${agentMention('tech_lead')} يراجعها الآن.`,
+        },
+        {
+          agentKey: 'tech_lead',
+          body: `راجعت الحزمة (${techReview?.checked ?? 0} عنصرًا، ${techReview?.issues.length ?? 0} ملاحظة) وجودة البيانات الوصفية. المسوّدات تبقى غير منشورة حتى اعتماد المدير. ${agentMention('secretary')} أرفق الملخص للإدارة.`,
+        },
+        {
+          agentKey: 'secretary',
+          body: `ملخص الإدارة: ${accountantSummary} — الحزمة جاهزة للاعتماد، والصور الناقصة تحتاج رفعًا من المكتبة. ${agentMention('operations')} يتأكد من الجدولة والتكاملات.`,
+        },
+      ])
+    : 0;
+
+  return { ran, skipped, results, logins, loginErrors, chatPosted };
 }
